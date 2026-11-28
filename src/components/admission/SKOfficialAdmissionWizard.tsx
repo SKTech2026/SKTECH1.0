@@ -785,7 +785,7 @@ export default function SKOfficialAdmissionWizard({
           <aside className="rounded-xl border border-glass-border bg-surface p-4 text-sm text-foreground">
             <h5 className="font-semibold">A clear capture in three steps</h5>
             <ol className="mt-3 list-inside list-decimal space-y-2 text-muted"><li>Allow camera access when your browser asks.</li><li>Center your face and capture while blinking or turning slowly.</li><li>Review the image, then select Next to continue.</li></ol>
-            <p className="mt-4 text-muted">If you are under 18, have no camera, or prefer another method, ask SK staff about assisted registration and manual review. This online step currently requires a capture.</p>
+            <p className="mt-4 text-muted">If you are under 18, have no camera, or prefer another method, ask SK staff whether another process is available. This online step currently requires a capture; an alternative has not been confirmed.</p>
           </aside>
           </div>
         </section>
