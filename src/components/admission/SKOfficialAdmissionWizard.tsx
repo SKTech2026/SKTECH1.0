@@ -122,11 +122,14 @@ export default function SKOfficialAdmissionWizard({
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const [cameraState, setCameraState] = useState<CameraState>("idle");
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraConsent, setCameraConsent] = useState(false);
+  const [cameraLoading, setCameraLoading] = useState(false);
   const [faceImageBase64, setFaceImageBase64] = useState<string | null>(null);
   const [livenessFrames, setLivenessFrames] = useState<string[]>([]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const cameraRequestRef = useRef(0);
 
   const age = useMemo(() => calculateAge(birthDate), [birthDate]);
 
@@ -198,6 +201,7 @@ export default function SKOfficialAdmissionWizard({
   );
 
   const stopCamera = () => {
+    cameraRequestRef.current += 1;
     if (streamRef.current) {
       for (const track of streamRef.current.getTracks()) {
         track.stop();
@@ -212,6 +216,7 @@ export default function SKOfficialAdmissionWizard({
 
   useEffect(() => {
     return () => {
+      cameraRequestRef.current += 1;
       if (streamRef.current) {
         for (const track of streamRef.current.getTracks()) {
           track.stop();
@@ -220,18 +225,31 @@ export default function SKOfficialAdmissionWizard({
     };
   }, []);
 
+  useEffect(() => {
+    if (step !== 3) {
+      cameraRequestRef.current += 1;
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
+    }
+  }, [step]);
+
   const startCamera = async () => {
+    if (!cameraConsent) return;
     setCameraError(null);
+    setCameraLoading(true);
+    stopCamera();
+    const request = cameraRequestRef.current;
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error("Camera API is not available in this browser.");
       }
 
-      stopCamera();
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 540 } },
         audio: false,
       });
+      if (request !== cameraRequestRef.current) { stream.getTracks().forEach((track) => track.stop()); return; }
 
       const video = videoRef.current;
       if (!video) {
@@ -247,12 +265,15 @@ export default function SKOfficialAdmissionWizard({
       setCameraEnabled(true);
       setCameraState(faceImageBase64 ? "captured" : "idle");
     } catch (cameraStartError) {
+      if (request !== cameraRequestRef.current) return;
       const message =
         cameraStartError instanceof Error
           ? cameraStartError.message
           : "Unable to access camera.";
       setCameraError(message);
       setCameraState("error");
+    } finally {
+      setCameraLoading(false);
     }
   };
 
@@ -363,11 +384,13 @@ export default function SKOfficialAdmissionWizard({
   const nextStep = () => {
     const targetStep = Math.min(totalSteps, step + 1);
     if (!validateStep(targetStep)) return;
+    if (step === 3) stopCamera();
     setError(null);
     setStep(targetStep);
   };
 
   const previousStep = () => {
+    if (step === 3) stopCamera();
     setError(null);
     setStep((current) => Math.max(1, current - 1));
   };
@@ -639,7 +662,7 @@ export default function SKOfficialAdmissionWizard({
       ) : null}
 
       {step === 2 ? (
-        <section className="max-h-[58vh] space-y-4 overflow-y-auto rounded-2xl border border-glass-border bg-surface-elevated/30 p-4 pr-2">
+        <section className="space-y-4 rounded-2xl border border-glass-border bg-surface-elevated/30 p-4 sm:p-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Step 2 of 4</p>
             <h4 className="mt-1 text-lg font-semibold text-foreground">Proof of Office</h4>
@@ -683,27 +706,33 @@ export default function SKOfficialAdmissionWizard({
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Step 3 of 4</p>
             <h4 className="mt-1 text-lg font-semibold text-foreground">Facial Registration</h4>
-            <p className="text-sm text-muted">
-              Capture your face for biometric attendance validation. Keep your face centered and well lit.
-            </p>
+            <p className="text-sm text-muted">This camera capture is used for attendance validation. Audio is off. Keep one face centered in even light.</p>
           </div>
 
+          <label className="flex items-start gap-3 rounded-xl border border-glass-border bg-surface p-4 text-sm text-foreground">
+            <input type="checkbox" checked={cameraConsent} onChange={(event) => setCameraConsent(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-blue-700" />
+            <span>I understand why my camera is requested and choose to continue with face capture. I can review or retake before submission.</span>
+          </label>
+
+          <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(15rem,0.8fr)]">
+          <div className="min-w-0 space-y-4">
+
           <div className="relative overflow-hidden rounded-2xl border border-glass-border bg-black/70">
-            <video ref={videoRef} className="aspect-video w-full object-cover" muted autoPlay playsInline />
+            <video ref={videoRef} aria-label="Live camera preview" className="aspect-[4/3] w-full object-contain sm:aspect-video" muted autoPlay playsInline />
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="h-[58%] w-[44%] rounded-[28px] border-2 border-cyan-300/70 shadow-[0_0_30px_rgba(56,189,248,0.3)]" />
+              <div className="h-[72%] w-[43%] min-w-28 rounded-[50%] border-2 border-white/75" />
             </div>
             <div className="absolute left-4 top-4 rounded-full border border-white/20 bg-black/50 px-3 py-1 text-xs font-semibold text-white/90">
               Live Camera
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {cameraEnabled ? (
               <button
                 type="button"
                 onClick={stopCamera}
-                className="inline-flex items-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <VideoOff className="h-4 w-4" />
                 Disable Camera
@@ -712,10 +741,11 @@ export default function SKOfficialAdmissionWizard({
               <button
                 type="button"
                 onClick={() => void startCamera()}
-                className="inline-flex items-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
+                disabled={!cameraConsent || cameraLoading}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
               >
                 <Video className="h-4 w-4" />
-                Enable Camera
+                {cameraLoading ? "Preparing camera..." : "Enable Camera"}
               </button>
             )}
 
@@ -723,7 +753,7 @@ export default function SKOfficialAdmissionWizard({
               type="button"
               disabled={!cameraEnabled || cameraState === "capturing"}
               onClick={() => void captureFace()}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Camera className="h-4 w-4" />
               {cameraState === "capturing" ? "Capturing..." : "Capture Face"}
@@ -731,13 +761,13 @@ export default function SKOfficialAdmissionWizard({
           </div>
 
           {cameraError ? (
-            <p className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+            <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-foreground">
               {cameraError}
             </p>
           ) : null}
 
           {cameraState === "captured" && faceImageBase64 ? (
-            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3">
+            <div role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3">
               <p className="mb-2 text-sm font-semibold text-emerald-200">
                 Face capture ready ({livenessFrames.length} frames).
               </p>
@@ -751,6 +781,13 @@ export default function SKOfficialAdmissionWizard({
               />
             </div>
           ) : null}
+          </div>
+          <aside className="rounded-xl border border-glass-border bg-surface p-4 text-sm text-foreground">
+            <h5 className="font-semibold">A clear capture in three steps</h5>
+            <ol className="mt-3 list-inside list-decimal space-y-2 text-muted"><li>Allow camera access when your browser asks.</li><li>Center your face and capture while blinking or turning slowly.</li><li>Review the image, then select Next to continue.</li></ol>
+            <p className="mt-4 text-muted">If you are under 18, have no camera, or prefer another method, ask SK staff about assisted registration and manual review. This online step currently requires a capture.</p>
+          </aside>
+          </div>
         </section>
       ) : null}
 
