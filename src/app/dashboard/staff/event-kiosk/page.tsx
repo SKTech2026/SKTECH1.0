@@ -6,10 +6,11 @@ import { authOptions } from "@/lib/auth";
 import { requireRole } from "@/lib/roleGuard";
 
 import EventKioskClient from "./kiosk-client";
+import EventKioskMockPreview from "./mock-preview";
 
 export const dynamic = "force-dynamic";
 
-export default async function StaffEventKioskPage() {
+export default async function StaffEventKioskPage({ searchParams }: { searchParams?: Promise<{ preview?: string }> }) {
   const session = await getServerSession(authOptions);
   const authorized = requireRole(session, [Role.STAFF]);
 
@@ -17,6 +18,9 @@ export default async function StaffEventKioskPage() {
     redirect("/unauthorized?error=staff_unassigned");
   }
 
+  const params = await searchParams;
+  // The preview is a separate, server-rendered component with no device or attendance code.
+  if (params?.preview === "mock") return <EventKioskMockPreview />;
   return <EventKioskClient />;
 }
 

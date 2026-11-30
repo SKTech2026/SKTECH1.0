@@ -12,7 +12,10 @@ import {
   ShieldAlert,
   UserCircle2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { buildKioskVerificationBody, classifyKioskFailure, eligibleKioskEvents } from "@/lib/event-kiosk-request";
+
+type KioskEvent = { id: string; title: string; eventDate: string; announcementStatus: "ACTIVE" | "ARCHIVED" };
 
 type FaceStatus =
   | "VERIFIED"
@@ -184,7 +187,7 @@ function statusLabel(status: FaceStatus | "ERROR") {
   }
 }
 
-export default function EventKioskClient() {
+export default function EventKioskClient({ mockPreview = false }: { mockPreview?: boolean }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sectionRef = useRef<HTMLDivElement | null>(null);
@@ -194,6 +197,7 @@ export default function EventKioskClient() {
   const trackedFacesRef = useRef<TrackedFace[]>([]);
   const nextScanAllowedAtRef = useRef(0);
   const verifyingRef = useRef(false);
+  const validationBlockedRef = useRef(false);
   const startSequenceRef = useRef(0);
 
   const [cameraEnabled, setCameraEnabled] = useState(false);
@@ -201,6 +205,11 @@ export default function EventKioskClient() {
   const [scanBusy, setScanBusy] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [eventId, setEventId] = useState("");
+  const [attendanceType, setAttendanceType] = useState<"TIME_IN" | "TIME_OUT">("TIME_IN");
+  const [events, setEvents] = useState<KioskEvent[]>([]);
+  const [eventsError, setEventsError] = useState<string | null>(null);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [noticeTone, setNoticeTone] = useState<"success" | "warning">("warning");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [livenessScore, setLivenessScore] = useState<number | null>(null);
@@ -210,7 +219,26 @@ export default function EventKioskClient() {
   const [locationShareState, setLocationShareState] = useState<LocationShareState>("off");
   const [capturedLocation, setCapturedLocation] = useState<CapturedLocation | null>(null);
 
+  useEffect(() => {
+    if (mockPreview) {
+      setEvents([{ id: "synthetic-event", title: "Sample municipal event", eventDate: new Date(Date.now() + 86_400_000).toISOString(), announcementStatus: "ACTIVE" }]);
+      setEventsLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    fetch("/api/events", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Events could not be loaded. Refresh to try again.");
+        return response.json() as Promise<KioskEvent[]>;
+      })
+      .then((items) => { setEvents(eligibleKioskEvents(items)); setEventsError(null); })
+      .catch((failure: unknown) => { if (!controller.signal.aborted) setEventsError(failure instanceof Error ? failure.message : "Events could not be loaded."); })
+      .finally(() => { if (!controller.signal.aborted) setEventsLoading(false); });
+    return () => controller.abort();
+  }, [mockPreview]);
+
   const requestLocationShare = () => {
+    if (mockPreview) return;
     if (locationShareState === "ready") {
       setCapturedLocation(null);
       setLocationShareState("off");
@@ -272,8 +300,9 @@ export default function EventKioskClient() {
       return;
     }
 
-    const scaleX = width / frameSize.width;
-    const scaleY = height / frameSize.height;
+    const scale = Math.min(width / frameSize.width, height / frameSize.height);
+    const offsetX = (width - frameSize.width * scale) / 2;
+    const offsetY = (height - frameSize.height * scale) / 2;
 
     for (const face of tracked) {
       face.box.top += (face.target.top - face.box.top) * 0.35;
@@ -282,10 +311,10 @@ export default function EventKioskClient() {
       face.box.left += (face.target.left - face.box.left) * 0.35;
 
       const { top, right, bottom, left } = face.box;
-      const x = left * scaleX;
-      const y = top * scaleY;
-      const boxWidth = Math.max(1, (right - left) * scaleX);
-      const boxHeight = Math.max(1, (bottom - top) * scaleY);
+      const x = offsetX + left * scale;
+      const y = offsetY + top * scale;
+      const boxWidth = Math.max(1, (right - left) * scale);
+      const boxHeight = Math.max(1, (bottom - top) * scale);
       const color = statusColor(face.status);
 
       ctx.lineWidth = 2.5;
@@ -364,6 +393,7 @@ export default function EventKioskClient() {
   }, []);
 
   const startCamera = useCallback(async () => {
+    if (mockPreview) { setCameraEnabled(true); setError(null); return; }
     const sequenceId = ++startSequenceRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -412,7 +442,7 @@ export default function EventKioskClient() {
           : "Unable to access camera for kiosk scanning.",
       );
     }
-  }, []);
+  }, [mockPreview]);
 
   const toggleFullscreen = useCallback(async () => {
     const target = sectionRef.current;
@@ -440,6 +470,28 @@ export default function EventKioskClient() {
   }, []);
 
   const runVerification = useCallback(async () => {
+    if (validationBlockedRef.current) return;
+    if (!eventId.trim()) {
+      setError("Select an active event before scanning.");
+      setScanActive(false);
+      return;
+    }
+    if (mockPreview) {
+      if (Date.now() < nextScanAllowedAtRef.current) return;
+      const syntheticMatch: FaceResult = {
+        faceIndex: 0, box: [60, 260, 250, 70], confidence: 0.98, distance: 0.02,
+        status: "VERIFIED", userId: null, officialId: null, fullName: "Sample Official",
+        role: "SK_OFFICIAL", municipality: "Sample Municipality",
+        attendance: { status: "MARKED", attendanceId: null, timestamp: new Date().toISOString() },
+      };
+      setLatestMatch(syntheticMatch);
+      const sampleQueueItem: VerificationQueueItem = { id: uniqueEntryId(), timestamp: new Date().toLocaleTimeString(), label: "Sample Official", status: "VERIFIED", confidence: 0.98, attendanceStatus: "MARKED" };
+      setQueue((previous) => [sampleQueueItem, ...previous].slice(0, 18));
+      setNoticeTone("success");
+      setMessage(`Mock ${attendanceType === "TIME_IN" ? "time-in" : "time-out"} shown. No attendance record was written.`);
+      nextScanAllowedAtRef.current = Date.now() + SUCCESS_COOLDOWN_MS;
+      return;
+    }
     if (!videoRef.current || verifyingRef.current) {
       return;
     }
@@ -477,12 +529,7 @@ export default function EventKioskClient() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
-          body: JSON.stringify({
-            imageBase64: primary.data,
-            livenessFrames: frames.map((frame) => frame.data),
-            eventId: eventId.trim() || undefined,
-            autoRecord: true,
-          }),
+          body: JSON.stringify(buildKioskVerificationBody(eventId, primary.data, frames.map((frame) => frame.data), attendanceType)),
         });
       } finally {
         window.clearTimeout(timeout);
@@ -490,16 +537,22 @@ export default function EventKioskClient() {
 
       const payload = (await response.json()) as VerifyResponse;
       if (!response.ok) {
-        const failureMessage = payload.error ?? "Verification failed.";
-
-        if (response.status === 429 || failureMessage.toLowerCase().includes("too many")) {
+        const failure = classifyKioskFailure(response.status, payload.error);
+        if (failure.kind === "rate-limit") {
           setError(null);
           nextScanAllowedAtRef.current = Date.now() + RATE_LIMIT_COOLDOWN_MS;
-          setMessage("Rate limited. Auto scan will retry automatically in about 1 minute.");
+          setNoticeTone("warning");
+          setMessage(failure.message);
+        } else if (failure.kind === "validation") {
+          validationBlockedRef.current = true;
+          setScanActive(false);
+          setError(failure.message);
+          setMessage(null);
         } else {
-          setError(failureMessage);
+          setError(null);
           nextScanAllowedAtRef.current = Date.now() + ERROR_RETRY_COOLDOWN_MS;
-          setMessage("Verification error. Auto scan will retry automatically.");
+          setNoticeTone("warning");
+          setMessage(failure.message);
         }
         return;
       }
@@ -529,6 +582,7 @@ export default function EventKioskClient() {
         };
       });
       setMessage(payload.message ?? null);
+      setNoticeTone(detectedFaces.some((face) => face.attendance?.status === "MARKED") ? "success" : "warning");
       setError(null);
       setLivenessScore(typeof payload.livenessScore === "number" ? payload.livenessScore : null);
       setLatestMatch(payload.latestMatch ?? null);
@@ -562,7 +616,7 @@ export default function EventKioskClient() {
       verifyingRef.current = false;
       setScanBusy(false);
     }
-  }, [eventId]);
+  }, [attendanceType, eventId, mockPreview]);
 
   useEffect(() => {
     if (!scanActive || !cameraEnabled) {
@@ -589,37 +643,37 @@ export default function EventKioskClient() {
     return () => stopCamera();
   }, [stopCamera]);
 
-  const kioskStatus = useMemo(() => {
+  const kioskStatus = (() => {
     if (!cameraEnabled) return "Camera offline";
     if (scanActive && Date.now() < nextScanAllowedAtRef.current) return "Waiting to retry...";
     if (scanBusy) return "Verifying face...";
-    if (scanActive) return "Auto verification active (~3 FPS)";
+    if (scanActive) return "Auto scan active";
     return "Camera ready";
-  }, [cameraEnabled, scanActive, scanBusy]);
+  })();
 
   return (
-    <div ref={sectionRef} className="space-y-6">
-      <section className="rounded-3xl border border-glass-border bg-surface p-6 shadow-[0_24px_48px_-24px_var(--shadow-color)] backdrop-blur-md sm:p-8">
+    <div ref={sectionRef} className="min-w-0 space-y-5 pb-[env(safe-area-inset-bottom)]">
+      <section className="rounded-3xl border border-glass-border bg-surface p-4 shadow-[0_24px_48px_-24px_var(--shadow-color)] backdrop-blur-md sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
           Event Kiosk
         </p>
-        <h2 className="mt-3 text-3xl font-bold text-foreground">Government Biometric Attendance Terminal</h2>
+        <h2 className="mt-3 text-2xl font-bold text-foreground sm:text-3xl">Municipal Event Kiosk</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Real-time multi-face verification with liveness scoring, confidence overlays, and
-          duplicate-safe attendance recording.
+          Select an authorized event, then start a scan to record official attendance. Camera access begins only when you choose Start Camera.
         </p>
+        {mockPreview ? <p role="status" className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-900 dark:text-amber-200">Development mock preview: synthetic event and camera image. Verification and attendance APIs are not called.</p> : null}
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
-        <article className="rounded-2xl border border-glass-border bg-surface p-4 shadow-xl backdrop-blur-md sm:p-5">
+      <section className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
+        <article className="min-w-0 rounded-2xl border border-glass-border bg-surface p-3 shadow-xl backdrop-blur-md sm:p-5">
           <div className="relative overflow-hidden rounded-2xl border border-glass-border bg-black">
-            <video
+            {mockPreview ? <div role="img" aria-label="Synthetic mock camera feed with a simple silhouette" className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-slate-800 sm:aspect-video"><div className="absolute inset-x-0 top-0 h-1 bg-cyan-300/70 motion-safe:animate-pulse" /><div className="h-32 w-32 rounded-full bg-slate-500/70 shadow-[0_110px_0_50px_rgba(100,116,139,0.65)] sm:h-40 sm:w-40" /><span className="absolute bottom-4 left-4 rounded bg-black/70 px-3 py-1 text-xs font-bold tracking-wide text-white">SYNTHETIC CAMERA FEED</span></div> : <video
               ref={videoRef}
-              className="aspect-[16/9] w-full object-cover"
+              className="aspect-[4/3] w-full object-contain sm:aspect-video"
               autoPlay
               muted
               playsInline
-            />
+            />}
             <canvas
               ref={canvasRef}
               className="pointer-events-none absolute inset-0 z-10"
@@ -637,12 +691,12 @@ export default function EventKioskClient() {
             ) : null}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {!cameraEnabled ? (
               <button
                 type="button"
                 onClick={() => void startCamera()}
-                className="inline-flex items-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
               >
                 <Camera className="h-4 w-4" />
                 Start Camera
@@ -651,7 +705,7 @@ export default function EventKioskClient() {
               <button
                 type="button"
                 onClick={stopCamera}
-                className="inline-flex items-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
               >
                 <ShieldAlert className="h-4 w-4" />
                 Stop Camera
@@ -660,9 +714,9 @@ export default function EventKioskClient() {
 
             <button
               type="button"
-              disabled={!cameraEnabled}
-              onClick={() => setScanActive((previous) => !previous)}
-              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              disabled={!cameraEnabled || !eventId}
+              onClick={() => { validationBlockedRef.current = false; setError(null); setScanActive((previous) => !previous); }}
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
                 scanActive
                   ? "bg-rose-600 text-white hover:bg-rose-500"
                   : "bg-accent text-accent-foreground hover:opacity-90"
@@ -674,9 +728,9 @@ export default function EventKioskClient() {
 
             <button
               type="button"
-              disabled={!cameraEnabled || scanBusy}
-              onClick={() => void runVerification()}
-              className="inline-flex items-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={!cameraEnabled || !eventId || scanBusy}
+              onClick={() => { validationBlockedRef.current = false; void runVerification(); }}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60"
             >
               {scanBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
               Capture Once
@@ -685,31 +739,37 @@ export default function EventKioskClient() {
             <button
               type="button"
               onClick={() => void toggleFullscreen()}
-              className="inline-flex items-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-surface"
             >
               {isFullscreen ? <Minimize className="h-4 w-4" /> : <Expand className="h-4 w-4" />}
               {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
             </button>
 
-            <input
-              value={eventId}
-              onChange={(event) => setEventId(event.target.value)}
-              placeholder="Optional Event ID"
-              className="min-w-[220px] flex-1 rounded-lg border border-glass-border bg-surface-elevated/60 px-3 py-2 text-sm text-foreground outline-none focus:border-accent"
-            />
+          </div>
+
+          <div className="mt-5 rounded-xl border border-glass-border bg-surface-elevated/40 p-4">
+            <label htmlFor="kiosk-event" className="block text-sm font-semibold text-foreground">Event for attendance</label>
+            <p id="kiosk-event-help" className="mt-1 text-xs leading-5 text-muted">Required. Upcoming events available to your staff account are shown. Changing events pauses auto scan.</p>
+            <select id="kiosk-event" aria-describedby="kiosk-event-help" value={eventId} disabled={eventsLoading || scanBusy} onChange={(event) => { setEventId(event.target.value); validationBlockedRef.current = false; setScanActive(false); setError(null); setMessage(null); }} className="mt-3 min-h-11 w-full min-w-0 rounded-lg border border-glass-border bg-surface px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-accent">
+              <option value="">{eventsLoading ? "Loading events..." : "Select an upcoming event"}</option>
+              {events.map((event) => <option key={event.id} value={event.id}>{event.title} · {new Date(event.eventDate).toLocaleDateString()}</option>)}
+            </select>
+            {eventsError ? <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{eventsError}</p> : null}
+            {!eventsLoading && !eventsError && events.length === 0 ? <p className="mt-2 text-sm text-amber-800 dark:text-amber-200">No upcoming events are available for this account.</p> : null}
+            <fieldset className="mt-4"><legend className="text-sm font-semibold text-foreground">Attendance action</legend><div className="mt-2 grid grid-cols-2 gap-2">{(["TIME_IN", "TIME_OUT"] as const).map((type) => <label key={type} className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm font-semibold ${attendanceType === type ? "border-accent bg-accent/10 text-foreground" : "border-glass-border text-muted"}`}><input type="radio" name="kiosk-attendance-type" value={type} checked={attendanceType === type} onChange={() => { setAttendanceType(type); setScanActive(false); setError(null); }} className="mr-2 accent-blue-700" />{type === "TIME_IN" ? "Time in" : "Time out"}</label>)}</div><p className="mt-2 text-xs leading-5 text-muted">Time out requires an open time-in record for the selected event.</p></fieldset>
           </div>
 
           <div className="mt-4 rounded-xl border border-cyan-300/25 bg-cyan-500/5 p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">Share check-in location</p>
+                <p className="text-sm font-semibold text-foreground">Check device location (optional)</p>
                 <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">
-                  Optional. Used only to record where this attendance/check-in was made. SKTECH does not track live movement or collect location in the background.
+                  This requests location once and shows its accuracy on this device. The kiosk does not send location with the attendance request or track movement in the background.
                 </p>
               </div>
-              <button type="button" onClick={requestLocationShare} disabled={locationShareState === "requesting"} className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-cyan-300/40 px-3 py-2 text-xs font-semibold text-foreground disabled:cursor-wait disabled:opacity-60 sm:w-auto">
+              <button type="button" onClick={requestLocationShare} disabled={mockPreview || locationShareState === "requesting"} className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-cyan-300/40 px-3 py-2 text-xs font-semibold text-foreground disabled:cursor-wait disabled:opacity-60 sm:w-auto">
                 <MapPin className="h-4 w-4" />
-                {locationShareState === "ready" ? "Turn off" : locationShareState === "requesting" ? "Requesting..." : "Share location"}
+                {locationShareState === "ready" ? "Clear location" : locationShareState === "requesting" ? "Requesting..." : "Check location"}
               </button>
             </div>
             <p className="mt-3 text-xs text-muted">
@@ -722,13 +782,13 @@ export default function EventKioskClient() {
           </div>
 
           {message ? (
-            <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+            <div role="status" aria-live="polite" className={`mt-4 rounded-xl border px-4 py-3 text-sm leading-6 ${noticeTone === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200" : "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200"}`}>
               {message}
             </div>
           ) : null}
 
           {error ? (
-            <div className="mt-4 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+            <div role="alert" className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm leading-6 text-rose-800 dark:text-rose-200">
               {error}
             </div>
           ) : null}
@@ -748,11 +808,11 @@ export default function EventKioskClient() {
                   {(latestMatch.role ?? "Unknown Role").replaceAll("_", " ")} |{" "}
                   {latestMatch.municipality ?? "Unassigned"}
                 </p>
-                <p className="mt-1 text-xs text-emerald-300">
+                <p className="mt-1 text-xs text-emerald-800 dark:text-emerald-300">
                   Confidence: {Math.round(latestMatch.confidence * 100)}%
                 </p>
                 {latestMatch.attendance ? (
-                  <p className="mt-1 text-xs text-cyan-300">
+                  <p className="mt-1 text-xs text-cyan-800 dark:text-cyan-300">
                     Attendance: {latestMatch.attendance.status}
                   </p>
                 ) : null}
@@ -796,14 +856,13 @@ export default function EventKioskClient() {
                     style={{
                       borderColor: `${statusColor(entry.status)}66`,
                       backgroundColor: `${statusColor(entry.status)}1A`,
-                      color: statusColor(entry.status),
                     }}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 text-foreground">
                       <span className="font-semibold">{entry.label}</span>
                       <span>{entry.timestamp}</span>
                     </div>
-                    <div className="mt-1 inline-flex items-center gap-1 font-semibold">
+                    <div className="mt-1 inline-flex items-center gap-1 font-semibold text-foreground">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {statusLabel(entry.status)}
                       {typeof entry.confidence === "number"
@@ -817,6 +876,8 @@ export default function EventKioskClient() {
             </div>
           </div>
         </article>
+
+        <p className="text-xs leading-5 text-muted xl:col-span-2">Privacy: This kiosk sends captured frames to the verification service only while scanning. A verified match may create an attendance record for the selected event. Stop the camera when finished. Staff can use <Link href="/dashboard/staff/id-scanning" className="font-semibold text-accent underline underline-offset-2">ID scanning</Link> for event attendance without face verification when an official has a scannable ID.</p>
       </section>
     </div>
   );
