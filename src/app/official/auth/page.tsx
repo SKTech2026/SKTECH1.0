@@ -8,10 +8,12 @@ import { Suspense, useState } from "react";
 
 import AuthLayout from "@/components/layouts/AuthLayout";
 import PasswordInput from "@/components/auth/PasswordInput";
+import { portalCallback } from "@/lib/auth-callback";
 
 function OfficialAuthContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const callbackUrl = portalCallback(searchParams.get("callbackUrl"), ["/dashboard/official", "/mobile/official"], "/dashboard/official");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
@@ -30,7 +32,7 @@ function OfficialAuthContent() {
         redirect: false,
         officialEmail: normalizedEmail,
         officialPassword: password,
-        callbackUrl: "/dashboard/official",
+        callbackUrl,
       });
 
       if (response?.url?.includes("error=official_blocked")) {
@@ -42,7 +44,7 @@ function OfficialAuthContent() {
         throw new Error("Invalid email or password.");
       }
 
-      router.push(response.url ?? "/dashboard/official");
+      router.push(callbackUrl);
       router.refresh();
     } catch (submitError) {
       setError(
@@ -63,7 +65,7 @@ function OfficialAuthContent() {
       illustrationSubtitle="Sign in to your official profile and the tools available to your role."
       highlights={["Official identity and profile", "Attendance and municipal updates", "Barangay KK tools for authorized chairpersons"]}
       privacyNote="Official records remain inside your authorized workspace. Use your registered email to continue."
-      footer={<div className="space-y-2 border-t border-slate-200 pt-4 text-xs text-slate-600"><p>For Admin or Staff access, use the <Link href="/login?role=STAFF" className="font-semibold text-blue-800 hover:underline">Internal Portal</Link>.</p><p>KK member? <Link href="/kk/login" className="font-semibold text-blue-800 hover:underline">Open the KK Member Portal</Link>.</p></div>}
+      footer={<div className="border-t border-slate-200 pt-4 text-xs text-slate-600">KK member? <Link href="/kk/login" className="font-semibold text-blue-800 hover:underline">Open the KK Member Portal</Link>.</div>}
     >
       {error || searchParams.get("error") === "official_blocked" ? (
         <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">

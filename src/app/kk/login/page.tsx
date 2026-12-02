@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 
 import PasswordInput from "@/components/auth/PasswordInput";
 import AuthLayout from "@/components/layouts/AuthLayout";
+import { portalCallback } from "@/lib/auth-callback";
 
-export default function KKLoginPage() {
+function KKLoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = portalCallback(searchParams.get("callbackUrl"), "/dashboard/kk-member", "/dashboard/kk-member");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -19,13 +22,13 @@ export default function KKLoginPage() {
     event.preventDefault();
     setBusy(true);
     setError("");
-    const result = await signIn("credentials", { redirect: false, role: "KK_MEMBER", userId: email.trim().toLowerCase(), password, callbackUrl: "/dashboard/kk-member" });
+    const result = await signIn("credentials", { redirect: false, role: "KK_MEMBER", userId: email.trim().toLowerCase(), password, callbackUrl });
     if (!result || result.error) {
       setError("Invalid credentials or email not verified.");
       setBusy(false);
       return;
     }
-    router.push(result.url ?? "/dashboard/kk-member");
+    router.push(callbackUrl);
     router.refresh();
   }
 
@@ -48,4 +51,8 @@ export default function KKLoginPage() {
     </form>
     <p className="mt-5 text-xs leading-5 text-slate-600">New member? Open the invitation link sent by your barangay SK Chairperson to register and verify your email.</p>
   </AuthLayout>;
+}
+
+export default function KKLoginPage() {
+  return <Suspense fallback={null}><KKLoginContent /></Suspense>;
 }

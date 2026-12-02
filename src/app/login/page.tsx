@@ -10,6 +10,7 @@ import AuthLayout from "@/components/layouts/AuthLayout";
 import AuthRoleNav from "@/components/auth/AuthRoleNav";
 import PasswordInput from "@/components/auth/PasswordInput";
 import type { CredentialRole } from "@/components/LoginCard";
+import { portalCallback } from "@/lib/auth-callback";
 
 function formatAuthError(errorCode: string | null): string | null {
   if (!errorCode) return null;
@@ -59,9 +60,7 @@ function LoginContent() {
   const isAdminView = loginRole === "ADMIN";
 
   const callbackUrl = useMemo(
-    () =>
-      searchParams.get("callbackUrl") ??
-      (isAdminView ? "/dashboard/admin" : "/dashboard/staff"),
+    () => portalCallback(searchParams.get("callbackUrl"), isAdminView ? "/dashboard/admin" : "/dashboard/staff", isAdminView ? "/dashboard/admin" : "/dashboard/staff"),
     [searchParams, isAdminView],
   );
 
@@ -110,7 +109,7 @@ function LoginContent() {
       return;
     }
 
-    router.push(response.url ?? callbackUrl);
+    router.push(callbackUrl);
     router.refresh();
   };
 

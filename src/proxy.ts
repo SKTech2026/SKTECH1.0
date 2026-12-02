@@ -92,7 +92,7 @@ export async function proxy(request: NextRequest) {
 
   if (!token) {
     const signInUrl = new URL(
-      roleRule.prefix === "/dashboard/official" ? "/official/auth" : roleRule.prefix === "/dashboard/kk-member" ? "/kk/login" : "/login",
+      roleRule.prefix === "/dashboard/official" || roleRule.prefix === "/mobile/official" ? "/official/auth" : roleRule.prefix === "/dashboard/kk-member" ? "/kk/login" : "/login",
       request.url,
     );
     if (
@@ -117,7 +117,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (status === "TERMINATED") {
-    return NextResponse.redirect(new URL("/login?error=account_terminated", request.url));
+    const loginPath = role === "OFFICIAL" ? "/official/auth" : role === "KK_MEMBER" ? "/kk/login" : "/login";
+    return NextResponse.redirect(new URL(`${loginPath}?error=account_terminated`, request.url));
   }
 
   if (roleRule.prefix === "/dashboard/staff" && role === "STAFF" && !municipalityPresidentId) {
@@ -147,7 +148,8 @@ export async function proxy(request: NextRequest) {
 
   if (roleRule.requiresApproved && status !== "APPROVED") {
     const errorCode = role === "OFFICIAL" ? "official_pending" : "account_not_approved";
-    return NextResponse.redirect(new URL(`/login?error=${errorCode}`, request.url));
+    const loginPath = role === "KK_MEMBER" ? "/kk/login" : role === "OFFICIAL" ? "/official/auth" : "/login";
+    return NextResponse.redirect(new URL(`${loginPath}?error=${errorCode}`, request.url));
   }
 
   return NextResponse.next();
