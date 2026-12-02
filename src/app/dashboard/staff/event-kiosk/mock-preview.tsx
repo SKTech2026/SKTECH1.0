@@ -1,55 +1,79 @@
-export default function EventKioskMockPreview() {
-  return (
-    <main className="min-w-0 space-y-5 pb-[env(safe-area-inset-bottom)]">
-      <header className="rounded-3xl border border-glass-border bg-surface p-4 shadow-xl sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">SKTECH · Event Kiosk</p>
-        <h1 className="mt-3 text-2xl font-bold text-foreground sm:text-3xl">Municipal Event Kiosk</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">Preview the staff kiosk layout with synthetic event information.</p>
-        <p role="status" className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-900 dark:text-amber-200">
-          Visual preview only. Camera, location, verification, and attendance controls are disabled. No records are submitted.
-        </p>
-      </header>
+﻿"use client";
 
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
-        <section aria-label="Kiosk controls" className="min-w-0 rounded-2xl border border-glass-border bg-surface p-3 shadow-xl sm:p-5">
-          <div role="img" aria-label="Synthetic mock camera feed with a simple silhouette" className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-glass-border bg-gradient-to-br from-slate-900 via-blue-950 to-slate-800 sm:aspect-video">
-            <div className="h-32 w-32 rounded-full bg-slate-500/70 shadow-[0_110px_0_50px_rgba(100,116,139,0.65)] sm:h-40 sm:w-40" />
-            <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-black/70 px-3 py-1 text-xs font-semibold text-white">Mock camera · offline</span>
-            <span className="absolute bottom-4 left-4 rounded bg-black/70 px-3 py-1 text-xs font-bold tracking-wide text-white">SYNTHETIC CAMERA FEED</span>
-          </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {["Start Camera", "Start Auto Scan", "Scan Once", "Fullscreen"].map((label) => (
-              <button key={label} type="button" disabled className="inline-flex min-h-11 items-center justify-center rounded-lg border border-glass-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-foreground opacity-70">{label}</button>
-            ))}
-          </div>
-          <div className="mt-5 rounded-xl border border-glass-border bg-surface-elevated/40 p-4">
-            <label htmlFor="mock-kiosk-event" className="block text-sm font-semibold text-foreground">Event for attendance</label>
-            <p id="mock-kiosk-event-help" className="mt-1 text-xs leading-5 text-muted">Synthetic event for layout review. The real kiosk lists events available to your staff account.</p>
-            <select id="mock-kiosk-event" aria-describedby="mock-kiosk-event-help" disabled defaultValue="synthetic-event" className="mt-3 min-h-11 w-full min-w-0 rounded-lg border border-glass-border bg-surface px-3 text-sm text-foreground opacity-70">
-              <option value="synthetic-event">Sample Municipal Youth Event · synthetic</option>
-            </select>
-            <fieldset className="mt-4" disabled>
-              <legend className="text-sm font-semibold text-foreground">Attendance action</legend>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <label className="flex min-h-11 items-center justify-center rounded-lg border border-accent bg-accent/10 px-3 text-sm font-semibold text-foreground opacity-70"><input type="radio" name="mock-attendance-action" defaultChecked className="mr-2" />Time in</label>
-                <label className="flex min-h-11 items-center justify-center rounded-lg border border-glass-border px-3 text-sm font-semibold text-muted opacity-70"><input type="radio" name="mock-attendance-action" className="mr-2" />Time out</label>
-              </div>
-            </fieldset>
-          </div>
-          <div className="mt-4 rounded-xl border border-cyan-300/25 bg-cyan-500/5 p-4">
-            <p className="text-sm font-semibold text-foreground">Check device location (optional)</p>
-            <p className="mt-1 text-xs leading-5 text-muted">Location is off in this preview. The real kiosk asks for permission only if you choose to check it.</p>
-            <button type="button" disabled className="mt-3 min-h-11 rounded-lg border border-cyan-300/40 px-4 py-2 text-sm font-semibold text-foreground opacity-70">Check location</button>
-          </div>
-          <p role="status" className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200">Sample success notification: attendance recorded (visual example only).</p>
-          <p role="alert" className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-800 dark:text-rose-200">Sample error notification: check the selected event (visual example only).</p>
-        </section>
-        <aside className="min-w-0 space-y-4 rounded-2xl border border-glass-border bg-surface p-5 shadow-xl">
-          <section className="rounded-xl border border-glass-border bg-surface-elevated/50 p-4"><p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">Latest Match</p><p className="mt-3 text-sm text-muted">No match. This preview does not verify anyone.</p></section>
-          <section className="rounded-xl border border-glass-border bg-surface-elevated/50 p-4"><p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">Attendance Status</p><p className="mt-3 text-sm text-muted">No attendance submitted.</p></section>
-          <p className="text-xs leading-5 text-muted">Privacy: this preview uses generated shapes and event labels. It captures no camera image, location, or personal information.</p>
-        </aside>
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { createKioskPresentation, type KioskResult, type KioskSnapshot } from "@/lib/kiosk-presentation";
+
+const eventNames: Record<string, string> = { "synthetic-event": "Sample Municipal Youth Event", "synthetic-forum": "Sample Barangay Youth Forum" };
+const resultOptions: { result: KioskResult; label: string }[] = [
+  { result: "success", label: "Attendance successful" },
+  { result: "duplicate", label: "Already recorded" },
+  { result: "unsuccessful", label: "Verification unsuccessful" },
+  { result: "connection-error", label: "Connection error" },
+  { result: "camera-unavailable", label: "Camera unavailable" },
+];
+const statusText: Record<KioskSnapshot["state"], string> = {
+  ready: "Ready for the next official", processing: "Processing verification…", success: "Attendance recorded",
+  duplicate: "Attendance already recorded", unsuccessful: "Verification unsuccessful",
+  "connection-error": "Connection error. Try again when connected.", "camera-unavailable": "Camera unavailable. Use the QR alternative.",
+};
+const phDate = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const phTime = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+
+export default function EventKioskMockPreview() {
+  const [snapshot, setSnapshot] = useState<KioskSnapshot>({ state: "ready", eventId: "synthetic-event", action: "TIME_IN", timestamp: null });
+  const [now, setNow] = useState<Date | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const controllerRef = useRef<ReturnType<typeof createKioskPresentation> | null>(null);
+  const processingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    controllerRef.current = createKioskPresentation(setSnapshot);
+    const clock = setInterval(() => setNow(new Date()), 1_000);
+    const onFullscreen = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFullscreen);
+    return () => { clearInterval(clock); if (processingTimerRef.current) clearTimeout(processingTimerRef.current); controllerRef.current?.dispose(); document.removeEventListener("fullscreenchange", onFullscreen); };
+  }, []);
+
+  const changeContext = (eventId: string, action: "TIME_IN" | "TIME_OUT") => {
+    if (processingTimerRef.current) clearTimeout(processingTimerRef.current);
+    processingTimerRef.current = null;
+    controllerRef.current?.changeContext(eventId, action);
+  };
+  const simulate = (result: KioskResult) => {
+    if (!controllerRef.current?.start()) return;
+    processingTimerRef.current = setTimeout(() => { controllerRef.current?.resolve(result); processingTimerRef.current = null; }, 500);
+  };
+  const toggleFullscreen = async () => {
+    try { if (document.fullscreenElement) await document.exitFullscreen(); else await rootRef.current?.requestFullscreen(); } catch { /* Browser may deny fullscreen. */ }
+  };
+  return (
+    <main ref={rootRef} className="min-w-0 bg-slate-100 p-3 text-slate-900 sm:p-6" style={{ minHeight: "min(100svh, 900px)" }}>
+      <div className="mx-auto max-w-[1600px] overflow-hidden rounded-lg border border-slate-300 bg-white">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-[#102d55] px-4 py-3 text-white sm:px-6">
+          <div><p className="text-lg font-bold tracking-tight">SKTECH <span className="font-normal text-slate-300">/ Event Kiosk</span></p><p className="text-xs text-slate-300">Synthetic staff preview · no records are submitted</p></div>
+          <div className="flex items-center gap-2"><button type="button" onClick={() => setSettingsOpen((value) => !value)} className="min-h-11 rounded-md border border-slate-400 px-3 text-sm font-semibold">{settingsOpen ? "Close settings" : "Operator settings"}</button><button type="button" onClick={() => void toggleFullscreen()} className="min-h-11 rounded-md border border-slate-400 px-3 text-sm font-semibold">{fullscreen ? "Exit fullscreen" : "Fullscreen"}</button></div>
+        </header>
+        <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,.6fr)]">
+          <section className="min-w-0 p-4 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm text-slate-600">Selected event</p><h1 className="text-xl font-bold sm:text-2xl">{eventNames[snapshot.eventId]}</h1></div><p className="rounded-md border border-blue-300 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-900">{snapshot.action === "TIME_IN" ? "Time In" : "Time Out"}</p></div>
+            <div className="relative flex aspect-[4/3] min-h-[250px] items-center justify-center overflow-hidden rounded-md bg-[#172c49] text-white sm:aspect-video">
+              <div className="absolute inset-6 rounded-[45%] border-2 border-dashed border-slate-400/70 sm:inset-x-[29%] sm:inset-y-[12%]" aria-hidden="true" />
+              <div className="relative text-center"><p className="text-lg font-bold">SYNTHETIC CAMERA FEED</p><p className="mt-2 text-sm text-slate-200">Position one person inside the guide</p></div>
+              {snapshot.state === "processing" ? <div className="absolute inset-0 grid place-items-center bg-slate-950/80 text-xl font-bold" role="status">Processing…</div> : null}
+            </div>
+            <div role={snapshot.state === "connection-error" || snapshot.state === "camera-unavailable" ? "alert" : "status"} aria-live="polite" className={`mt-4 rounded-md border px-4 py-3 text-base font-semibold ${snapshot.state === "ready" ? "border-slate-300 bg-slate-50 text-slate-800" : snapshot.state === "success" ? "border-emerald-600 bg-emerald-50 text-emerald-900" : "border-amber-500 bg-amber-50 text-amber-950"}`}>{statusText[snapshot.state]}</div>
+            <p className="mt-4 text-sm text-slate-600">This preview cannot open a camera, request location, verify a face, or submit attendance. <Link href="/dashboard/staff/id-scanning" className="font-semibold text-blue-800 underline">Use QR ID scanning</Link> in the staff workspace.</p>
+          </section>
+          <aside className="min-w-0 border-t border-slate-200 bg-slate-50 p-4 lg:border-l lg:border-t-0 sm:p-6">
+            <p className="text-sm text-slate-600">Philippine date and time</p><p className="mt-1 text-xl font-bold">{now ? phDate.format(now) : "—"}</p><p className="mt-1 text-3xl font-bold tabular-nums text-[#102d55]">{now ? phTime.format(now) : "--:--:--"}</p>
+            {settingsOpen ? <div className="mt-6 space-y-4 border-t border-slate-300 pt-5"><div><label htmlFor="preview-event" className="block text-sm font-semibold">Event</label><select id="preview-event" value={snapshot.eventId} onChange={(event) => changeContext(event.target.value, snapshot.action)} className="mt-2 min-h-11 w-full rounded-md border border-slate-400 bg-white px-3">{Object.entries(eventNames).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></div><fieldset><legend className="text-sm font-semibold">Attendance action</legend><div className="mt-2 flex gap-2">{(["TIME_IN", "TIME_OUT"] as const).map((action) => <label key={action} className="flex min-h-11 items-center gap-2 rounded-md border border-slate-400 px-3 text-sm"><input type="radio" checked={snapshot.action === action} onChange={() => changeContext(snapshot.eventId, action)} />{action === "TIME_IN" ? "Time In" : "Time Out"}</label>)}</div></fieldset></div> : null}
+            <div className="mt-6 border-t border-slate-300 pt-5"><h2 className="text-base font-bold">Simulate a result</h2><p className="mt-1 text-sm text-slate-600">Fictional results only. Each selection shows processing first.</p><div className="mt-3 grid gap-2">{resultOptions.map(({ result, label }) => <button key={result} type="button" disabled={snapshot.state === "processing" || snapshot.state === "success"} onClick={() => simulate(result)} className="min-h-11 rounded-md border border-slate-400 bg-white px-3 text-left text-sm font-semibold hover:bg-slate-100 disabled:opacity-50">{label}</button>)}</div><button type="button" onClick={() => { if (processingTimerRef.current) clearTimeout(processingTimerRef.current); processingTimerRef.current = null; controllerRef.current?.reset(); }} className="mt-3 min-h-11 text-sm font-semibold text-blue-800 underline">Reset to ready</button></div>
+          </aside>
+        </div>
       </div>
+      {snapshot.state === "success" ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4" role="status" aria-live="assertive"><div className="w-full max-w-sm overflow-hidden rounded-lg border border-slate-300 bg-white text-slate-900"><div className="bg-[#102d55] px-5 py-4 text-white"><p className="text-sm font-bold">SKTECH · Attendance confirmation</p><p className="text-xs text-slate-200">Synthetic preview</p></div><div className="space-y-3 p-5"><p className="text-xl font-bold">Alex Dela Cruz</p><p className="text-sm">SK Official · Sample Municipality</p><p className="rounded-md bg-emerald-100 px-3 py-2 font-bold text-emerald-900">{snapshot.action === "TIME_IN" ? "Time In recorded" : "Time Out recorded"}</p><p className="text-sm">{snapshot.timestamp ? `${phDate.format(new Date(snapshot.timestamp))} · ${phTime.format(new Date(snapshot.timestamp))} PHT` : null}</p><p className="text-xs text-slate-600">This confirmation closes after 2 seconds.</p></div></div></div> : null}
     </main>
   );
 }

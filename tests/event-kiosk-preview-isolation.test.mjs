@@ -17,4 +17,7 @@ test("mock kiosk has no device or attendance request path", () => {
   }
   assert.match(preview, /SYNTHETIC CAMERA FEED/);
   assert.match(preview, /disabled/);
+  assert.match(preview, /\/dashboard\/staff\/id-scanning/);
+  assert.match(preview, /changeContext/);
+  assert.match(preview, /processingTimerRef\.current\) clearTimeout/);
 });

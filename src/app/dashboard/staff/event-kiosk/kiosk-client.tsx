@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buildKioskVerificationBody, classifyKioskFailure, eligibleKioskEvents } from "@/lib/event-kiosk-request";
+import { CONFIRMATION_MS, type KioskPresentation } from "@/lib/kiosk-presentation";
 
 type KioskEvent = { id: string; title: string; eventDate: string; announcementStatus: "ACTIVE" | "ARCHIVED" };
 
@@ -199,6 +200,8 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
   const verifyingRef = useRef(false);
   const validationBlockedRef = useRef(false);
   const startSequenceRef = useRef(0);
+  const contextSequenceRef = useRef(0);
+  const confirmationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const [scanActive, setScanActive] = useState(false);
@@ -218,6 +221,20 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
   const [queue, setQueue] = useState<VerificationQueueItem[]>([]);
   const [locationShareState, setLocationShareState] = useState<LocationShareState>("off");
   const [capturedLocation, setCapturedLocation] = useState<CapturedLocation | null>(null);
+  const [presentation, setPresentation] = useState<KioskPresentation>("ready");
+  const [confirmation, setConfirmation] = useState<{ name: string; role: string; municipality: string; action: "TIME_IN" | "TIME_OUT"; timestamp: string } | null>(null);
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const clearConfirmation = useCallback(() => {
+    if (confirmationTimerRef.current) clearTimeout(confirmationTimerRef.current);
+    confirmationTimerRef.current = null;
+    setConfirmation(null);
+  }, []);
 
   useEffect(() => {
     if (mockPreview) {
@@ -370,6 +387,9 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
 
   const stopCamera = useCallback(() => {
     startSequenceRef.current += 1;
+    contextSequenceRef.current += 1;
+    clearConfirmation();
+    setPresentation("ready");
     if (scanningTimerRef.current) {
       clearInterval(scanningTimerRef.current);
       scanningTimerRef.current = null;
@@ -390,7 +410,7 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
     setCameraEnabled(false);
     trackedFacesRef.current = [];
     setFrameSize(null);
-  }, []);
+  }, [clearConfirmation]);
 
   const startCamera = useCallback(async () => {
     if (mockPreview) { setCameraEnabled(true); setError(null); return; }
@@ -432,6 +452,7 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
 
       setCameraEnabled(true);
       setError(null);
+      setPresentation("ready");
     } catch (cameraError) {
       if (isBenignPlayInterruption(cameraError)) {
         return;
@@ -441,6 +462,7 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
           ? cameraError.message
           : "Unable to access camera for kiosk scanning.",
       );
+      setPresentation("camera-unavailable");
     }
   }, [mockPreview]);
 
@@ -492,7 +514,7 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
       nextScanAllowedAtRef.current = Date.now() + SUCCESS_COOLDOWN_MS;
       return;
     }
-    if (!videoRef.current || verifyingRef.current) {
+    if (!videoRef.current || verifyingRef.current || confirmationTimerRef.current) {
       return;
     }
 
@@ -501,6 +523,10 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
     }
 
     verifyingRef.current = true;
+    const contextSequence = contextSequenceRef.current;
+    const selectedAction = attendanceType;
+    clearConfirmation();
+    setPresentation("processing");
     setScanBusy(true);
     try {
       const frames: CapturedFrame[] = [];
@@ -536,19 +562,23 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
       }
 
       const payload = (await response.json()) as VerifyResponse;
+      if (contextSequence !== contextSequenceRef.current) return;
       if (!response.ok) {
         const failure = classifyKioskFailure(response.status, payload.error);
         if (failure.kind === "rate-limit") {
+          setPresentation("connection-error");
           setError(null);
           nextScanAllowedAtRef.current = Date.now() + RATE_LIMIT_COOLDOWN_MS;
           setNoticeTone("warning");
           setMessage(failure.message);
         } else if (failure.kind === "validation") {
+          setPresentation("unsuccessful");
           validationBlockedRef.current = true;
           setScanActive(false);
           setError(failure.message);
           setMessage(null);
         } else {
+          setPresentation("connection-error");
           setError(null);
           nextScanAllowedAtRef.current = Date.now() + ERROR_RETRY_COOLDOWN_MS;
           setNoticeTone("warning");
@@ -558,6 +588,13 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
       }
 
       const detectedFaces = Array.isArray(payload.faces) ? payload.faces : [];
+      const markedFace = detectedFaces.find((face) => face.status === "VERIFIED" && face.attendance?.status === "MARKED");
+      const duplicateFace = detectedFaces.find((face) => face.attendance?.status === "SKIPPED_DUPLICATE");
+      setPresentation(markedFace ? "success" : duplicateFace ? "duplicate" : "unsuccessful");
+      if (markedFace) {
+        setConfirmation({ name: markedFace.fullName ?? "Verified official", role: (markedFace.role ?? "SK Official").replaceAll("_", " "), municipality: markedFace.municipality ?? "Oriental Mindoro", action: selectedAction, timestamp: markedFace.attendance?.timestamp ?? new Date().toISOString() });
+        confirmationTimerRef.current = setTimeout(() => { setConfirmation(null); setPresentation("ready"); confirmationTimerRef.current = null; }, CONFIRMATION_MS);
+      }
       nextScanAllowedAtRef.current = 0;
       trackedFacesRef.current = detectedFaces.map((face, index) => {
         const [top, right, bottom, left] = face.box;
@@ -600,8 +637,9 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
       if (queueItems.length > 0) {
         setQueue((previous) => [...queueItems, ...previous].slice(0, 18));
       }
-      nextScanAllowedAtRef.current = Date.now() + SUCCESS_COOLDOWN_MS;
+      nextScanAllowedAtRef.current = Date.now() + Math.max(SUCCESS_COOLDOWN_MS, CONFIRMATION_MS);
     } catch (verifyError) {
+      if (contextSequence !== contextSequenceRef.current) return;
       const message =
         verifyError instanceof DOMException && verifyError.name === "AbortError"
           ? "Face verification timed out. Please try again."
@@ -609,6 +647,7 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
             ? verifyError.message
             : "Verification failed.";
       setError(message);
+      setPresentation("connection-error");
       setMessage(null);
       nextScanAllowedAtRef.current = Date.now() + ERROR_RETRY_COOLDOWN_MS;
       trackedFacesRef.current = [];
@@ -616,7 +655,7 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
       verifyingRef.current = false;
       setScanBusy(false);
     }
-  }, [attendanceType, eventId, mockPreview]);
+  }, [attendanceType, eventId, mockPreview, clearConfirmation]);
 
   useEffect(() => {
     if (!scanActive || !cameraEnabled) {
@@ -652,21 +691,16 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
   })();
 
   return (
-    <div ref={sectionRef} className="min-w-0 space-y-5 pb-[env(safe-area-inset-bottom)]">
-      <section className="rounded-3xl border border-glass-border bg-surface p-4 shadow-[0_24px_48px_-24px_var(--shadow-color)] backdrop-blur-md sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-          Event Kiosk
-        </p>
-        <h2 className="mt-3 text-2xl font-bold text-foreground sm:text-3xl">Municipal Event Kiosk</h2>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          Select an authorized event, then start a scan to record official attendance. Camera access begins only when you choose Start Camera.
-        </p>
+    <div ref={sectionRef} className="min-w-0 space-y-4 bg-slate-100 p-3 pb-[env(safe-area-inset-bottom)] text-slate-900 sm:p-5">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-[#102d55] p-4 text-white sm:px-6">
+        <div><p className="text-lg font-bold">SKTECH <span className="font-normal text-slate-300">/ Event Kiosk</span></p><h2 className="text-sm text-slate-200">{events.find((item) => item.id === eventId)?.title ?? "Select an event to begin"}</h2></div>
+        <div className="text-right"><p className="text-sm font-semibold">{attendanceType === "TIME_IN" ? "Time In" : "Time Out"}</p><p className="text-lg font-bold tabular-nums">{now ? new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(now) : "--:--:--"}</p><p className="text-xs text-slate-300">{now ? new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "full" }).format(now) : "Philippine time"}</p></div>
         {mockPreview ? <p role="status" className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-900 dark:text-amber-200">Development mock preview: synthetic event and camera image. Verification and attendance APIs are not called.</p> : null}
       </section>
 
       <section className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
-        <article className="min-w-0 rounded-2xl border border-glass-border bg-surface p-3 shadow-xl backdrop-blur-md sm:p-5">
-          <div className="relative overflow-hidden rounded-2xl border border-glass-border bg-black">
+        <article className="min-w-0 rounded-md border border-glass-border bg-surface p-3 sm:p-5">
+          <div className="relative overflow-hidden rounded-md border border-slate-300 bg-black">
             {mockPreview ? <div role="img" aria-label="Synthetic mock camera feed with a simple silhouette" className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-slate-800 sm:aspect-video"><div className="absolute inset-x-0 top-0 h-1 bg-cyan-300/70 motion-safe:animate-pulse" /><div className="h-32 w-32 rounded-full bg-slate-500/70 shadow-[0_110px_0_50px_rgba(100,116,139,0.65)] sm:h-40 sm:w-40" /><span className="absolute bottom-4 left-4 rounded bg-black/70 px-3 py-1 text-xs font-bold tracking-wide text-white">SYNTHETIC CAMERA FEED</span></div> : <video
               ref={videoRef}
               className="aspect-[4/3] w-full object-contain sm:aspect-video"
@@ -689,7 +723,12 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
                 </div>
               </div>
             ) : null}
+            {!scanBusy && cameraEnabled ? <p className="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-md bg-black/70 px-3 py-2 text-center text-sm font-semibold text-white">Position one official in the frame</p> : null}
           </div>
+
+          <p role="status" aria-live="polite" className={`mt-4 rounded-md border px-4 py-3 text-sm font-semibold ${presentation === "success" ? "border-emerald-500 bg-emerald-50 text-emerald-900" : presentation === "duplicate" ? "border-amber-500 bg-amber-50 text-amber-950" : "border-glass-border bg-surface-elevated text-foreground"}`}>
+            {presentation === "ready" ? "Ready for the next official" : presentation === "processing" ? "Processing verification…" : presentation === "success" ? `${attendanceType === "TIME_IN" ? "Time In" : "Time Out"} recorded` : presentation === "duplicate" ? "Attendance already recorded for this event and action" : presentation === "camera-unavailable" ? "Camera unavailable. Use QR ID scanning instead." : presentation === "connection-error" ? "Connection error. Check the message below before retrying." : "Verification unsuccessful. Please try again."}
+          </p>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {!cameraEnabled ? (
@@ -750,13 +789,13 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
           <div className="mt-5 rounded-xl border border-glass-border bg-surface-elevated/40 p-4">
             <label htmlFor="kiosk-event" className="block text-sm font-semibold text-foreground">Event for attendance</label>
             <p id="kiosk-event-help" className="mt-1 text-xs leading-5 text-muted">Required. Upcoming events available to your staff account are shown. Changing events pauses auto scan.</p>
-            <select id="kiosk-event" aria-describedby="kiosk-event-help" value={eventId} disabled={eventsLoading || scanBusy} onChange={(event) => { setEventId(event.target.value); validationBlockedRef.current = false; setScanActive(false); setError(null); setMessage(null); }} className="mt-3 min-h-11 w-full min-w-0 rounded-lg border border-glass-border bg-surface px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-accent">
+            <select id="kiosk-event" aria-describedby="kiosk-event-help" value={eventId} disabled={eventsLoading || scanBusy} onChange={(event) => { contextSequenceRef.current += 1; clearConfirmation(); setPresentation("ready"); setEventId(event.target.value); validationBlockedRef.current = false; setScanActive(false); setError(null); setMessage(null); }} className="mt-3 min-h-11 w-full min-w-0 rounded-lg border border-glass-border bg-surface px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-accent">
               <option value="">{eventsLoading ? "Loading events..." : "Select an upcoming event"}</option>
               {events.map((event) => <option key={event.id} value={event.id}>{event.title} · {new Date(event.eventDate).toLocaleDateString()}</option>)}
             </select>
             {eventsError ? <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{eventsError}</p> : null}
             {!eventsLoading && !eventsError && events.length === 0 ? <p className="mt-2 text-sm text-amber-800 dark:text-amber-200">No upcoming events are available for this account.</p> : null}
-            <fieldset className="mt-4"><legend className="text-sm font-semibold text-foreground">Attendance action</legend><div className="mt-2 grid grid-cols-2 gap-2">{(["TIME_IN", "TIME_OUT"] as const).map((type) => <label key={type} className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm font-semibold ${attendanceType === type ? "border-accent bg-accent/10 text-foreground" : "border-glass-border text-muted"}`}><input type="radio" name="kiosk-attendance-type" value={type} checked={attendanceType === type} onChange={() => { setAttendanceType(type); setScanActive(false); setError(null); }} className="mr-2 accent-blue-700" />{type === "TIME_IN" ? "Time in" : "Time out"}</label>)}</div><p className="mt-2 text-xs leading-5 text-muted">Time out requires an open time-in record for the selected event.</p></fieldset>
+            <fieldset className="mt-4"><legend className="text-sm font-semibold text-foreground">Attendance action</legend><div className="mt-2 grid grid-cols-2 gap-2">{(["TIME_IN", "TIME_OUT"] as const).map((type) => <label key={type} className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm font-semibold ${attendanceType === type ? "border-accent bg-accent/10 text-foreground" : "border-glass-border text-muted"}`}><input type="radio" name="kiosk-attendance-type" value={type} checked={attendanceType === type} onChange={() => { contextSequenceRef.current += 1; clearConfirmation(); setPresentation("ready"); setAttendanceType(type); setScanActive(false); setError(null); setMessage(null); }} className="mr-2 accent-blue-700" />{type === "TIME_IN" ? "Time in" : "Time out"}</label>)}</div><p className="mt-2 text-xs leading-5 text-muted">Time out requires an open time-in record for the selected event.</p></fieldset>
           </div>
 
           <div className="mt-4 rounded-xl border border-cyan-300/25 bg-cyan-500/5 p-4">
@@ -794,7 +833,7 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
           ) : null}
         </article>
 
-        <article className="space-y-4 rounded-2xl border border-glass-border bg-surface p-5 shadow-xl backdrop-blur-md">
+        <article className="space-y-4 rounded-md border border-glass-border bg-surface p-5">
           <div className="rounded-xl border border-glass-border bg-surface-elevated/50 p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">
               Latest Match
@@ -877,8 +916,10 @@ export default function EventKioskClient({ mockPreview = false }: { mockPreview?
           </div>
         </article>
 
-        <p className="text-xs leading-5 text-muted xl:col-span-2">Privacy: This kiosk sends captured frames to the verification service only while scanning. A verified match may create an attendance record for the selected event. Stop the camera when finished. Staff can use <Link href="/dashboard/staff/id-scanning" className="font-semibold text-accent underline underline-offset-2">ID scanning</Link> for event attendance without face verification when an official has a scannable ID.</p>
+        <p className="text-xs leading-5 text-slate-700 xl:col-span-2">Privacy: This kiosk sends captured frames to the verification service only while scanning. A verified match may create an attendance record for the selected event. Stop the camera when finished. Staff can use <Link href="/dashboard/staff/id-scanning" className="font-semibold text-blue-800 underline underline-offset-2">ID scanning</Link> for event attendance without face verification when an official has a scannable ID.</p>
       </section>
+      <p role="status" aria-live="polite" className="sr-only">Kiosk status: {presentation.replaceAll("-", " ")}</p>
+      {confirmation ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4" role="status" aria-live="assertive"><div className="w-full max-w-sm overflow-hidden rounded-lg border border-slate-300 bg-white text-slate-900"><div className="bg-[#102d55] px-5 py-4 text-white"><p className="text-sm font-bold">SKTECH · Attendance confirmation</p><p className="text-xs text-slate-200">Official attendance recorded</p></div><div className="space-y-3 p-5"><p className="text-xl font-bold">{confirmation.name}</p><p className="text-sm">{confirmation.role} · {confirmation.municipality}</p><p className="rounded-md bg-emerald-100 px-3 py-2 font-bold text-emerald-900">{confirmation.action === "TIME_IN" ? "Time In recorded" : "Time Out recorded"}</p><p className="text-sm">{new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "medium" }).format(new Date(confirmation.timestamp))} PHT</p></div></div></div> : null}
     </div>
   );
 }
