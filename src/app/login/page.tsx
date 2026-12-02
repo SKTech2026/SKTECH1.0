@@ -115,14 +115,9 @@ function LoginContent() {
 
   return (
     <AuthLayout
-      title="SKTECH Internal Portal"
-      subtitle="Administrative and municipal operations access."
+      title={isAdminView ? "Administrator sign in" : "Staff sign in"}
+      subtitle="Use your assigned User ID and password."
       portal="internal"
-      roleBadge="Admin & Staff"
-      illustrationTitle="Provincial operations, secured in one platform."
-      illustrationSubtitle="Manage Oriental Mindoro youth governance through the access assigned to your role."
-      highlights={["Provincial monitoring", "Staff access and admissions", "Compliance and analytics"]}
-      privacyNote="Use only your assigned employee account. Activity is limited to your authorized role."
       footer={<div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-200 pt-4 text-xs font-semibold text-blue-800"><Link href="/official/auth" className="hover:underline">Official Portal</Link><Link href="/kk/login" className="hover:underline">KK Member Portal</Link></div>}
     >
       <AuthRoleNav activeRole={loginRole} />
@@ -138,10 +133,12 @@ function LoginContent() {
         }
         className="space-y-3"
         aria-busy={submittingRole !== null}
+        autoComplete="on"
       >
         <label htmlFor="credential-user-id" className="block text-sm font-semibold text-slate-700">{isAdminView ? "Admin username" : "User ID"}</label>
         <input
           id="credential-user-id"
+          name={isAdminView ? "adminUserId" : "staffUserId"}
           value={userId}
           onChange={(event) =>
             isAdminView
@@ -150,12 +147,13 @@ function LoginContent() {
           }
           className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           placeholder={isAdminView ? "Enter your admin username" : "Enter your user ID"}
-          autoComplete="username"
+          autoComplete={isAdminView ? "section-admin username" : "section-staff username"}
           required
         />
         <label htmlFor="credential-password" className="block pt-2 text-sm font-semibold text-slate-700">Password</label>
         <PasswordInput
           id="credential-password"
+          name={isAdminView ? "adminPassword" : "staffPassword"}
           value={password}
           onChange={(event) =>
             isAdminView
@@ -163,7 +161,7 @@ function LoginContent() {
               : setStaffPassword(event.target.value)
           }
           placeholder="••••••••"
-          autoComplete="current-password"
+          autoComplete={isAdminView ? "section-admin current-password" : "section-staff current-password"}
           required
         />
         <button

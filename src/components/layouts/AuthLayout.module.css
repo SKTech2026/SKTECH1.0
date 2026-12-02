@@ -1,37 +1,51 @@
-.root { min-height: 100svh; background: #edf1f6; color: #17263d; }
-.root[data-portal="kk"] { --portal-color: #0b6667; }
-.root[data-portal="official"], .root[data-portal="internal"] { --portal-color: #164998; }
-.skipLink { position: absolute; left: 16px; top: 0; z-index: 10; transform: translateY(-120%); padding: 10px 14px; background: white; color: #17263d; }
+.root { --portal-color: #164a91; min-height: 100svh; display: flex; flex-direction: column; overflow-x: hidden; background: #f5f7fa; color: #182b46; }
+.root[data-portal="kk"] { --portal-color: #086a72; }
+.skipLink { position: absolute; z-index: 20; left: 16px; top: 0; transform: translateY(-120%); padding: 8px 16px; background: #fff; color: #182b46; }
 .skipLink:focus { transform: translateY(8px); }
-.shell { display: grid; grid-template-columns: minmax(280px, 42%) minmax(0, 1fr); max-width: 1280px; min-height: 100svh; margin: auto; background: var(--surface, #fff); border-inline: 1px solid #d5deea; }
-.brandPanel { display: flex; flex-direction: column; gap: 26px; padding: clamp(24px, 4vw, 54px); background: #102c51; color: #fff; }
-.brand { display: flex; flex-direction: column; align-self: flex-start; color: #fff; line-height: 1; }
-.brandName { font-size: 28px; font-weight: 800; letter-spacing: -.04em; }
-.brandName span { color: #b9d5ff; }
-.brandLocation { margin-top: 7px; color: #d5e4f7; font-size: 10px; font-weight: 700; letter-spacing: .15em; }
-.wordmark { width: 146px; padding: 7px; background: #fff; border-radius: 4px; }
-.wordmark img { display: block; width: 100%; height: auto; }
-.brandDescription { margin: auto 0; max-width: 370px; }
-.brandDescription p { margin-bottom: 12px; color: #b9d5ff; font-size: 12px; font-weight: 700; letter-spacing: .12em; }
-.brandDescription h2 { font-size: clamp(25px, 2.4vw, 34px); font-weight: 700; line-height: 1.2; }
-.brandDescription span { display: block; margin-top: 16px; color: #dce7f5; font-size: 14px; line-height: 1.55; }
-.disclaimer { border-top: 1px solid #ffffff45; padding-top: 16px; color: #dce7f5; font-size: 12px; }
-.formPanel { display: flex; min-width: 0; flex-direction: column; padding: clamp(20px, 3vw, 42px); background: var(--surface, #fff); }
-.formHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--foreground, #253650); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
-.headerActions { display: flex; align-items: center; gap: 10px; }
-.homeLink { display: inline-flex; min-height: 44px; align-items: center; gap: 7px; padding: 0 10px; border: 1px solid #b8c7d9; border-radius: 5px; color: var(--foreground, #253650); font-size: 12px; letter-spacing: 0; }
-.formColumn { display: flex; flex: 1; align-items: center; justify-content: center; padding: 30px 0; }
-.card { width: 100%; padding: clamp(22px, 2.6vw, 34px); border: 1px solid #c5d1df; border-radius: 8px; background: #fff; color: #17263d; color-scheme: light; }
-.cardIcon { display: grid; width: 36px; height: 36px; place-items: center; margin-bottom: 12px; border-radius: 5px; background: #e8eff9; color: #164998; }
-.cardEyebrow { margin-bottom: 7px; color: var(--portal-color); font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
-.card h1 { font-size: clamp(23px, 2vw, 28px); font-weight: 750; line-height: 1.2; }
-.subtitle { margin-top: 8px; color: #43546d; font-size: 14px; line-height: 1.5; }
-.formContent { margin-top: 24px; }
-.formContent input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .formContent select { min-height: 44px; border-radius: 5px; background: #fff; color: #17263d; font-size: 16px; }
-.formContent button[type="submit"] { min-height: 44px; border-radius: 5px; background: var(--portal-color); color: #fff; box-shadow: none; }
-.formContent button[type="submit"]:hover:not(:disabled) { filter: brightness(.88); transform: none; box-shadow: none; }
-.formContent [role="alert"] { margin-bottom: 14px; }
-.footer { margin-top: 20px; }
-.root a:focus-visible, .root button:focus-visible, .root input:focus-visible { outline: 3px solid #d29b24; outline-offset: 2px; }
-@media (max-width: 800px) { .shell { grid-template-columns: 1fr; } .brandPanel { flex-direction: row; align-items: center; justify-content: space-between; padding: 18px 24px; } .brandDescription, .disclaimer { display: none; } .wordmark { width: 112px; } .formColumn { padding: 28px 0; } }
-@media (max-width: 480px) { .brandPanel { padding: 14px 18px; } .brandName { font-size: 22px; } .wordmark { width: 92px; } .formPanel { padding: 16px; } .formHeader { font-size: 9px; } .card { padding: 22px 18px; } .formColumn { align-items: flex-start; padding: 24px 0; } }
+.header { width: 100%; border-bottom: 1px solid #dce3ec; background: #fff; }
+.headerInner { max-width: 1600px; min-height: 88px; margin: auto; padding: 8px clamp(20px, 4vw, 64px); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.identity { display: flex; align-items: center; min-width: 0; gap: 16px; padding: 2px 8px; border-radius: 6px; background: #fff; }
+.sktechLogoFrame { position: relative; display: block; width: 118px; height: 72px; flex: none; overflow: hidden; }
+.sktechLogo { position: absolute; width: 194px; height: 251px; max-width: none; left: -37px; top: -84px; }
+.identityDivider { height: 40px; width: 1px; background: #d7dee9; }
+.skLogoFrame { position: relative; display: block; width: 42px; height: 58px; flex: none; overflow: hidden; }
+.skLogo { position: absolute; width: 75px; height: 97px; max-width: none; left: -17px; top: -19px; }
+.mindoroLogo { width: 124px; height: 50px; object-fit: contain; }
+.headerActions { display: flex; align-items: center; gap: 16px; flex: none; }
+.homeLink { display: inline-flex; min-height: 44px; align-items: center; color: #194d8d; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.main { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 60%); width: 100%; max-width: 1600px; flex: 1; min-height: 540px; margin: auto; }
+.brandPanel { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: clamp(32px, 6vw, 88px); background: #102d55; color: #fff; }
+.root[data-portal="kk"] .brandPanel { background: #103e52; }
+.brandCopy { max-width: 400px; }
+.goldRule { display: block; width: 48px; height: 4px; margin-bottom: 24px; background: #d2a646; }
+.brandCopy h2 { font-size: clamp(27px, 2.6vw, 38px); line-height: 1.18; font-weight: 700; letter-spacing: -.025em; }
+.brandCopy p { margin-top: 16px; color: #e3eaf4; font-size: 16px; line-height: 1.6; }
+.brandFoot { margin-top: 64px; color: #d5e3f4; font-size: 13px; }
+.formPanel { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 48px clamp(24px, 5vw, 80px); background: #fff; }
+.formSection { width: 100%; max-width: 424px; scroll-margin-top: 16px; }
+.formSection h1 { color: #172d4c; font-size: clamp(27px, 2.4vw, 34px); line-height: 1.2; font-weight: 750; letter-spacing: -.025em; }
+.subtitle { margin-top: 8px; color: #52627a; font-size: 15px; line-height: 1.5; }
+.formContent { margin-top: 32px; color: #273c55; }
+.formContent input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .formContent select { min-height: 48px; border-radius: 7px; border-color: #aebed0; background: #fff; color: #182b46; font-size: 16px; }
+.formContent input::placeholder { color: #68788c; }
+.formContent button[type="submit"] { min-height: 48px; border-radius: 7px; background: var(--portal-color); color: #fff; font-weight: 700; box-shadow: none; }
+.formContent button[type="submit"]:hover:not(:disabled) { filter: brightness(.88); box-shadow: none; }
+.formContent [role="alert"] { margin-bottom: 16px; }
+.portalFooter { margin-top: 24px; }
+:global(html:not(.theme-minimal-light)) .portalFooter { color: #cfdae8; }
+.siteFooter { display: flex; justify-content: space-between; gap: 16px; width: 100%; border-top: 1px solid #dce3ec; padding: 16px clamp(20px, 4vw, 64px); background: #f5f7fa; color: #52627a; font-size: 12px; line-height: 1.4; }
+.root a:focus-visible, .root button:focus-visible, .root input:focus-visible { outline: 3px solid #b58728; outline-offset: 3px; }
+@media (max-width: 800px) { .headerInner { min-height: 72px; } .main { grid-template-columns: 1fr; min-height: 0; } .brandPanel { padding: 20px 28px; } .brandCopy h2 { font-size: 20px; } .brandCopy p, .brandFoot, .goldRule { display: none; } .formPanel { align-items: flex-start; padding: 32px 24px 48px; } .siteFooter { flex-direction: column; gap: 4px; } }
+@media (max-width: 480px) { .headerInner { min-height: 64px; padding: 6px 16px; gap: 8px; } .identity { gap: 8px; } .sktechLogoFrame { width: 83px; height: 50px; } .sktechLogo { width: 136px; height: 176px; left: -26px; top: -59px; } .identityDivider { height: 28px; } .skLogoFrame { width: 30px; height: 41px; } .skLogo { width: 53px; height: 69px; left: -12px; top: -14px; } .mindoroLogo { width: 68px; height: 36px; } .headerActions { gap: 4px; } .homeLink { font-size: 12px; } .brandPanel { padding: 16px 20px; } .formPanel { padding: 24px 20px 40px; } .formSection h1 { font-size: 26px; } .formContent { margin-top: 24px; } .siteFooter { padding: 16px 20px; } }
+@media (max-width: 350px) { .mindoroLogo { width: 52px; } .identity { gap: 5px; } }
+:global(html:not(.theme-minimal-light)) .root { background: #101a29; }
+:global(html:not(.theme-minimal-light)) .header, :global(html:not(.theme-minimal-light)) .formPanel { background: #162438; border-color: #314359; }
+:global(html:not(.theme-minimal-light)) .formSection h1 { color: #f4f7fb; }
+:global(html:not(.theme-minimal-light)) .subtitle, :global(html:not(.theme-minimal-light)) .formContent { color: #cfdae8; }
+:global(html:not(.theme-minimal-light)) .formContent label, :global(html:not(.theme-minimal-light)) .formContent p { color: #cfdae8; }
+:global(html:not(.theme-minimal-light)) .formContent a, :global(html:not(.theme-minimal-light)) .portalFooter a { color: #adcfff; }
+:global(html:not(.theme-minimal-light)) .formContent input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), :global(html:not(.theme-minimal-light)) .formContent select { background: #1d3048; border-color: #72839a; color: #fff; }
+:global(html:not(.theme-minimal-light)) .formContent input::placeholder { color: #b6c4d5; }
+:global(html:not(.theme-minimal-light)) .siteFooter { background: #101a29; border-color: #314359; color: #c5d1df; }
+:global(html:not(.theme-minimal-light)) .homeLink { color: #b9d3ff; }
+:global(html:not(.theme-minimal-light)) .identityDivider { background: #52647b; }
