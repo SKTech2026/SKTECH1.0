@@ -49,3 +49,26 @@
 :global(html:not(.theme-minimal-light)) .siteFooter { background: #101a29; border-color: #314359; color: #c5d1df; }
 :global(html:not(.theme-minimal-light)) .homeLink { color: #b9d3ff; }
 :global(html:not(.theme-minimal-light)) .identityDivider { background: #52647b; }
+
+/* Formal, eGov-inspired authentication shell across all portal sign-in pages. */
+.root, :global(html:not(.theme-minimal-light)) .root { background: #f4f7fb; color: #1b2d46; }
+.header, :global(html:not(.theme-minimal-light)) .header { background: #fff; border-color: #dce4ee; border-top: 5px solid #184f9b; }
+.headerInner { max-width: 1440px; min-height: 78px; }
+.main { max-width: 1440px; display: flex; align-items: center; justify-content: center; gap: clamp(36px, 6vw, 100px); min-height: 0; padding: clamp(36px, 6vw, 76px) clamp(20px, 5vw, 72px); }
+.brandPanel, .root[data-portal="kk"] .brandPanel { width: min(38%, 400px); align-self: stretch; padding: 24px 0; background: transparent; color: #183b68; }
+.brandCopy h2 { font-size: clamp(29px, 3vw, 42px); }
+.brandCopy p { color: #52657d; }
+.brandFoot { color: #66788d; text-transform: uppercase; letter-spacing: .09em; }
+.formPanel, :global(html:not(.theme-minimal-light)) .formPanel { width: min(100%, 600px); padding: clamp(30px, 4.5vw, 62px); background: #fff; border: 1px solid #d6e0ec; border-radius: 12px; box-shadow: 0 18px 50px -38px rgba(19,49,89,.38); }
+.formSection { max-width: none; }
+.formSection h1, :global(html:not(.theme-minimal-light)) .formSection h1 { color: #202f45; }
+.subtitle, :global(html:not(.theme-minimal-light)) .subtitle, .formContent, :global(html:not(.theme-minimal-light)) .formContent { color: #64748b; }
+.formContent input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), :global(html:not(.theme-minimal-light)) .formContent input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { min-height: 52px; border-color: #b9c8d9; background: #fff; color: #1b2d46; }
+.formContent button[type="submit"] { min-height: 52px; }
+.siteFooter, :global(html:not(.theme-minimal-light)) .siteFooter { background: #fff; border-color: #dce4ee; color: #617187; }
+:global(html:not(.theme-minimal-light)) .portalFooter { color: #52657d; }
+:global(html:not(.theme-minimal-light)) .formContent label, :global(html:not(.theme-minimal-light)) .formContent p { color: #334155; }
+:global(html:not(.theme-minimal-light)) .formContent a, :global(html:not(.theme-minimal-light)) .portalFooter a, :global(html:not(.theme-minimal-light)) .homeLink { color: #1454a3; }
+:global(html:not(.theme-minimal-light)) .formContent input::placeholder { color: #75859a; }
+@media (max-width: 700px) { .main { display: block; max-width: 600px; padding: 24px 18px 40px; } .brandPanel, .root[data-portal="kk"] .brandPanel { width: 100%; padding: 5px 4px 22px; } .goldRule, .brandCopy p, .brandFoot { display: none; } .brandCopy h2 { font-size: 17px; } .formPanel, :global(html:not(.theme-minimal-light)) .formPanel { width: 100%; padding: 32px 26px; } }
+@media (max-width: 480px) { .main { padding: 20px 14px 32px; } .formPanel, :global(html:not(.theme-minimal-light)) .formPanel { padding: 28px 20px; } }
