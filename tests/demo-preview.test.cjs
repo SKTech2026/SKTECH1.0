@@ -4,17 +4,24 @@ const assert = require('node:assert/strict');
 const { records, getDemoPreview } = require('./synthetic-fixture.cjs');
 const getDemoOfficials = () => records;
 
-test('read-only preview has 3408 fictional officials and separate summary dimensions', () => {
+test('read-only preview has fewer than 500 fictional officials dated from October 2026', () => {
   const all = getDemoOfficials();
   const preview = getDemoPreview({});
-  assert.equal(all.length,3408);
+  assert.equal(all.length,480);
   assert.equal(preview.denominator,4260);
-  assert.equal(preview.coverage,.8);
+  assert.equal(preview.coverage,480/4260);
   assert.equal(preview.byMunicipality.length,15);
   assert.equal(preview.byMunicipality.reduce((sum,row)=>sum+row.barangays,0),426);
-  assert.equal(preview.byMunicipality.reduce((sum,row)=>sum+row.registered,0),3408);
-  assert.equal(preview.byPosition.reduce((sum,row)=>sum+row.count,0),3408);
-  assert.equal(preview.monthly.reduce((sum,row)=>sum+row.count,0),3408);
+  assert.equal(preview.byMunicipality.reduce((sum,row)=>sum+row.registered,0),480);
+  assert.equal(preview.byPosition.reduce((sum,row)=>sum+row.count,0),480);
+  assert.equal(preview.monthly.reduce((sum,row)=>sum+row.count,0),480);
+  const philippinesToday = new Date(Date.now() + 8 * 60 * 60 * 1000);
+  const latestAllowed = Date.UTC(philippinesToday.getUTCFullYear(),philippinesToday.getUTCMonth(),philippinesToday.getUTCDate());
+  const dates = all.map(row => Date.parse(`${row.registeredAt}T00:00:00Z`));
+  assert.ok(dates.every(date => date >= Date.UTC(2026,9,1)));
+  assert.ok(all.every(row => Date.parse(`${row.registeredAt}T00:00:00Z`) <= latestAllowed));
+  assert.equal(Math.min(...dates), Date.UTC(2026,9,1));
+  assert.equal(Math.max(...dates), latestAllowed);
   assert.ok(all.every(row=>!('userId' in row) && !('email' in row) && !('password' in row) && !('photoUrl' in row)));
 });
 

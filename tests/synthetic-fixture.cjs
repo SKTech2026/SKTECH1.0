@@ -23,8 +23,8 @@ const municipalities = core.geography.lgus.map((lgu, municipalityIndex) => ({
   province: 'Oriental Mindoro',
   barangays: lgu.barangays.map((name, barangayIndex) => ({ id: `test-b-${municipalityIndex}-${barangayIndex}`, name })),
 }));
-const plan = core.generatePlan(municipalities, []);
-if (plan.errors.length || plan.proposed.length !== 3408) throw new Error('Synthetic fixture generation failed.');
+const plan = core.generateSyntheticPlan(municipalities, []);
+if (plan.errors.length || plan.proposed.length !== core.SYNTHETIC_PROFILE_COUNT) throw new Error('Synthetic fixture generation failed.');
 
 const records = plan.proposed.map((person) => ({
   id: person.id,

@@ -62,7 +62,7 @@ export default function SettingsPanel({
 
       {simulationAvailable ? (
         <section className="glass-card rounded-3xl p-5 sm:p-6">
-          <h3 className="text-lg font-semibold text-[color:var(--color-foreground)]">Testing data</h3>
+          <h3 className="text-lg font-semibold text-[color:var(--color-foreground)]">Defense simulation data</h3>
           <div className="mt-3">
             <SimulationSettingsToggle enabled={simulationEnabled} />
           </div>

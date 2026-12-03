@@ -17,9 +17,9 @@ export default function SyntheticDataSummary({
   ];
 
   return (
-    <section aria-label="Testing data statistics" className="space-y-3">
+    <section aria-label="Synthetic defense data statistics" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-xs font-bold uppercase text-accent">Testing data</span>
+        <span className="inline-flex rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-xs font-bold uppercase text-accent">Defense simulation</span>
         <span className="text-sm text-muted">Synthetic registration statistics · genuine totals remain unchanged</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">

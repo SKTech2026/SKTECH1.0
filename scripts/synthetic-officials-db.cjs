@@ -17,8 +17,8 @@ function buildPlan() {
       name,
     })),
   }));
-  const plan = core.generatePlan(municipalities, []);
-  if (plan.errors.length || plan.proposed.length !== 3408 || core.geography.totalBarangays !== 426) {
+  const plan = core.generateSyntheticPlan(municipalities, []);
+  if (plan.errors.length || plan.proposed.length !== core.SYNTHETIC_PROFILE_COUNT || core.geography.totalBarangays !== 426) {
     throw new Error('The deterministic canonical dataset failed validation.');
   }
   return plan.proposed.map((person) => ({
@@ -61,6 +61,14 @@ async function seed(rows, connectionString) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const before = await client.query(
+      'SELECT COUNT(*) FILTER (WHERE is_synthetic IS TRUE)::int AS synthetic_count, COUNT(*) FILTER (WHERE is_synthetic IS NOT TRUE)::int AS genuine_count FROM capstone_demo.synthetic_officials',
+    );
+    const syntheticCount = before.rows[0].synthetic_count;
+    if (before.rows[0].genuine_count !== 0 || ![0, 3408, rows.length].includes(syntheticCount)) {
+      throw new Error('Unexpected rows exist in the isolated testing table; transaction will roll back.');
+    }
+    const removed = await client.query('DELETE FROM capstone_demo.synthetic_officials WHERE is_synthetic IS TRUE');
     let inserted = 0;
     for (let index = 0; index < rows.length; index += 200) {
       const batch = rows.slice(index, index + 200);
@@ -84,7 +92,7 @@ async function seed(rows, connectionString) {
     const total = await client.query('SELECT COUNT(*)::int AS count FROM capstone_demo.synthetic_officials WHERE is_synthetic IS TRUE');
     if (total.rows[0].count !== rows.length) throw new Error('Unexpected synthetic rows exist; transaction will roll back.');
     await client.query('COMMIT');
-    console.log(JSON.stringify({ operation: 'seed', inserted, existingVerified: rows.length - inserted, totalVerified: rows.length }));
+    console.log(JSON.stringify({ operation: 'seed', removed: removed.rowCount ?? 0, inserted, existingVerified: rows.length - inserted, totalVerified: rows.length }));
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

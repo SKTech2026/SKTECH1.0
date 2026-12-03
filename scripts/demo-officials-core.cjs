@@ -3,6 +3,7 @@ const { createHash } = require('node:crypto');
 const geography = require('../src/data/oriental-mindoro-dropdowns.json');
 
 const PREFIX = 'sktech-demo-2026-';
+const SYNTHETIC_PROFILE_COUNT = 480;
 const FIRST = ['Adrian','Janelle','Rafael','Patricia','Joshua','Angela','Christian','Nicole','Mark','Alyssa','Samantha','Daniel','Camille','Francis','Gabriel','Maria','Kenneth','Andrea','Vincent','Kristine','Carlo','Hannah','Elijah','Bianca','Nathaniel','Sophia','Luis','Jasmine','Paolo','Isabel','Miguel','Leah','Marco','Teresa','Rica','Emmanuel','Clarisse','Diana','Noel','Catherine'];
 const SECOND = ['Miguel','Mae','Antonio','Anne','Gabriel','Marie','Paulo','Andrea','Joseph','Louise','Luis','Rose','James','Angelo','Isabel','Nicole','Paul','Matthew','Claire','Christian','Elise','Paula','Grace','Ramon','Frances','Juan','Beatriz','Jose','Elaine','Celine'];
 const MIDDLE = ['Mendoza','Villanueva','Reyes','Bautista','Ramos','Garcia','Navarro','Flores','Castillo','Fernandez','Aquino','Cruz','Santiago','Gonzales','Mercado','Santos','Manalo','Marquez','Tolentino','Soriano','Rivera','Domingo','Salazar','Valdez','Pascual','Evangelista','Morales','De Guzman','Agustin','Dela Rosa'];
@@ -48,7 +49,7 @@ function canonicalMatches(municipalities) {
   }
   return { result, errors };
 }
-function generatePlan(municipalities, officials) {
+function generatePlan(municipalities, officials, options = {}) {
   const { result, errors } = canonicalMatches(municipalities);
   const canonicalIds = new Set(result.map(x => x.barangay.id));
   const genuine = officials.filter(o => !o.email?.startsWith(PREFIX));
@@ -61,7 +62,10 @@ function generatePlan(municipalities, officials) {
   }
   const conflicts = [...occupied].filter(([key,count]) => count > (key.endsWith('SK_COUNCILOR') ? 7 : 1));
   const denominator = geography.totalBarangays * 10;
-  const target = Math.round(denominator * .8);
+  const target = options.targetCount ?? Math.round(denominator * .8);
+  const registrationStart = options.registrationStart ?? Date.UTC(2025,0,1);
+  const registrationEnd = options.registrationEnd ?? registrationStart + 549 * 86400000;
+  const registrationDayCount = Math.max(1, Math.floor((registrationEnd - registrationStart) / 86400000) + 1);
   const existingCanonical = genuine.filter(o => canonicalIds.has(o.barangayId) && o.position).length;
   const required = Math.max(0, target - existingCanonical);
   const candidates = [];
@@ -85,7 +89,7 @@ function generatePlan(municipalities, officials) {
     position:c.position, role:roleOf[c.position], province:'Oriental Mindoro',
     termStart:new Date('2023-11-30T00:00:00Z'), termEnd:new Date('2026-11-30T00:00:00Z'),
     dateElected:new Date('2023-10-30T00:00:00Z'),
-    createdAt:new Date(Date.UTC(2025,0,1) + (number(`date|${c.key}`) % 550) * 86400000),
+    createdAt:new Date(registrationStart + (number(`date|${c.key}`) % registrationDayCount) * 86400000),
     admissionStatus:'APPROVED', status:'ACTIVE',
   }));
   const usedNames = new Set();
@@ -106,9 +110,24 @@ function generatePlan(municipalities, officials) {
   return { denominator,target,existingGenuine:genuine.length,existingCanonical,existingSynthetic:synthetic.length,
     proposed,distribution,positions,errors,conflicts,expectedTotal:officials.length+proposed.length };
 }
+function generateSyntheticPlan(municipalities, officials, now = new Date()) {
+  const registrationStart = Date.UTC(2026,9,1);
+  const philippinesNow = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  const registrationEnd = Date.UTC(philippinesNow.getUTCFullYear(), philippinesNow.getUTCMonth(), philippinesNow.getUTCDate());
+  const plan = generatePlan(municipalities, officials, {
+    targetCount: SYNTHETIC_PROFILE_COUNT,
+    registrationStart,
+    registrationEnd: Math.max(registrationStart, registrationEnd),
+  });
+  if (plan.proposed.length > 1) {
+    plan.proposed[0].createdAt = new Date(registrationStart);
+    plan.proposed[plan.proposed.length - 1].createdAt = new Date(Math.max(registrationStart, registrationEnd));
+  }
+  return plan;
+}
 function cryptoUuid(key) {
   const h = digest(`uuid|${key}`).slice(0,32).split('');
   h[12] = '4'; h[16] = '8';
   return `${h.slice(0,8).join('')}-${h.slice(8,12).join('')}-${h.slice(12,16).join('')}-${h.slice(16,20).join('')}-${h.slice(20).join('')}`;
 }
-module.exports = { PREFIX, geography, SLOTS, nameFor, marker, validateTarget, canonicalMatches, generatePlan };
+module.exports = { PREFIX, SYNTHETIC_PROFILE_COUNT, geography, SLOTS, nameFor, marker, validateTarget, canonicalMatches, generatePlan, generateSyntheticPlan };

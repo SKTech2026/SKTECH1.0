@@ -1,6 +1,6 @@
 # PostgreSQL-backed synthetic testing data
 
-Testing data reuses `scripts/demo-officials-core.cjs` and is stored only in the already-prepared `capstone_demo.synthetic_officials` table. The deterministic dataset is 3,408 fictional profiles across 15 LGUs and 426 canonical barangays, with 4,260 estimated positions and 80% simulated coverage. The integration does not create schema objects or write to `SKOfficial`, `SKOfficialProfile`, `User`, attendance, identity, or reporting tables.
+Defense simulation data reuses `scripts/demo-officials-core.cjs` and is stored only in the already-prepared `capstone_demo.synthetic_officials` table. The deterministic dataset contains 480 fictional profiles across 15 LGUs and 426 canonical barangays, with registrations dated from October 1, 2026 through the current date. The integration does not create schema objects or write to `SKOfficial`, `SKOfficialProfile`, `User`, attendance, identity, or reporting tables.
 
 Administrator and assigned municipal staff workspaces keep their normal SKTECH pages and genuine metrics. Enabling testing data adds separately labeled summaries; it does not replace or increment genuine counts. Municipal synthetic queries are scoped in SQL to the staff member's assigned municipality before aggregation. Synthetic profiles are read-only and have no login, ID, QR, biometric, attendance, invitation, or report actions.
 
@@ -20,7 +20,7 @@ Review the expected count and dataset distribution first. The guarded write form
 npm run seed:synthetic-officials -- --apply --confirm-capstone-demo-write
 ```
 
-The applied operation uses the existing `DATABASE_URL`, refuses non-Railway hosts, inserts parameterized batches in one transaction, uses `ON CONFLICT (id) DO NOTHING`, and verifies every expected row before commit. It aborts and rolls back if an ID conflicts with different values or extra synthetic rows exist. This implementation deliberately does not create the schema or table. Do not execute the applied form until the operator has confirmed `DATABASE_URL` points to the existing `sktech-fresh` PostgreSQL service.
+The applied operation uses the existing `DATABASE_URL`, refuses non-Railway hosts, verifies the isolated table contains no genuine rows, replaces only the previously seeded synthetic rows in one transaction, inserts parameterized batches, and verifies all 480 expected rows before commit. It aborts and rolls back if the table contains unexpected rows or a conflicting dataset. This implementation deliberately does not create the schema or table. Do not execute the applied form until the operator has confirmed `DATABASE_URL` points to the existing `sktech-fresh` PostgreSQL service.
 
 ## Cleanup after the defense
 

@@ -44,9 +44,9 @@ const staffProfiling = readSource("../src/app/dashboard/staff/profiling/page.tsx
 test("provincial simulation totals and aggregates use the canonical dataset", () => {
   const preview = getDemoPreview({});
 
-  assert.equal(preview.total, 3408);
+  assert.equal(preview.total, 480);
   assert.equal(preview.denominator, 4260);
-  assert.equal(preview.coverage, 0.8);
+  assert.equal(preview.coverage, 480 / 4260);
   assert.equal(preview.byMunicipality.length, 15);
   assert.equal(preview.byMunicipality.reduce((total, row) => total + row.registered, 0), preview.total);
   assert.equal(preview.byMunicipality.reduce((total, row) => total + row.possible, 0), preview.denominator);
@@ -63,7 +63,7 @@ test("municipal scope cannot be widened by query filters", () => {
   assert.equal(preview.byMunicipality[0].name, "Bongabong");
   assert.equal(preview.denominator, preview.byMunicipality[0].barangays * 10);
   assert.ok(preview.directory.records.every((record) => record.municipality === "Bongabong"));
-  assert.ok(preview.total < 3408);
+  assert.ok(preview.total < 480);
 });
 
 test("single-municipality scope exposes only its own barangay filters", () => {
@@ -139,6 +139,8 @@ test("simulation APIs enforce same-origin activation and gate synthetic records"
   assert.match(syntheticDb, /WHERE is_synthetic IS TRUE/);
   assert.match(syntheticSeed, /ON CONFLICT \(id\) DO NOTHING/);
   assert.match(syntheticSeed, /DELETE FROM capstone_demo\.synthetic_officials WHERE is_synthetic IS TRUE/);
+  assert.match(syntheticSummary, /Defense simulation/);
+  assert.match(syntheticSummary, /Synthetic registration statistics/);
   assert.doesNotMatch(syntheticSeed, /INSERT INTO (?:public\.)?(?:"?SKOfficial|"?User)/i);
 });
 

@@ -34,10 +34,10 @@ export default function SimulationSettingsToggle({ enabled }: { enabled: boolean
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <p className="text-sm font-semibold text-[color:var(--color-foreground)]">
-          {enabled ? "Testing data is active" : "Genuine data"}
+          {enabled ? "Defense simulation is active" : "Genuine data"}
         </p>
         <p className="mt-1 text-sm text-[color:var(--color-muted)]">
-          {enabled ? "Synthetic statistics are shown separately in supported workspaces." : "Testing data is off by default and isolated from registrations."}
+          {enabled ? "Synthetic statistics are shown separately from genuine records." : "Simulation data is off by default and isolated from registrations."}
         </p>
         {error ? <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-300">{error}</p> : null}
       </div>
@@ -48,7 +48,7 @@ export default function SimulationSettingsToggle({ enabled }: { enabled: boolean
         onClick={() => void toggle()}
         className="min-h-10 rounded-xl border border-[color:var(--color-glass-border)] bg-[color:var(--color-surface-elevated)] px-4 text-sm font-semibold text-[color:var(--color-foreground)] transition hover:border-[color:var(--color-accent)] disabled:opacity-60"
       >
-        {busy ? "Updating..." : enabled ? "Turn testing data off" : "Turn testing data on"}
+        {busy ? "Updating..." : enabled ? "Turn simulation data off" : "Turn simulation data on"}
       </button>
     </div>
   );
