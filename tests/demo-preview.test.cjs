@@ -1,20 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const Module = require('node:module');
-const ts = require('typescript');
-
-const filename = path.resolve(__dirname, '../src/lib/demo-official-preview.ts');
-const source = fs.readFileSync(filename, 'utf8');
-const compiled = ts.transpileModule(source, { compilerOptions: { module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022 } }).outputText;
-const compiledFilename = filename.replace(/\.ts$/, '.cjs');
-const loaded = new Module(compiledFilename, module);
-loaded.filename = compiledFilename;
-loaded.paths = Module._nodeModulePaths(path.dirname(filename));
-loaded._compile(compiled, compiledFilename);
-const { getDemoOfficials, getDemoPreview } = loaded.exports;
+const { records, getDemoPreview } = require('./synthetic-fixture.cjs');
+const getDemoOfficials = () => records;
 
 test('read-only preview has 3408 fictional officials and separate summary dimensions', () => {
   const all = getDemoOfficials();

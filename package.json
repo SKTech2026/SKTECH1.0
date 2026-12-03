@@ -16,6 +16,8 @@
     "seed:officials:demo:verify": "node scripts/demo-officials.cjs verify",
     "seed:officials:demo:cleanup": "node scripts/demo-officials.cjs cleanup",
     "seed:officials:demo:cleanup:apply": "node scripts/demo-officials.cjs cleanup --apply --confirm-demo-write",
+    "seed:synthetic-officials": "node scripts/synthetic-officials-db.cjs seed",
+    "cleanup:synthetic-officials": "node scripts/synthetic-officials-db.cjs cleanup",
     "train:chatbot": "node scripts/train-sktech-chatbot.mjs",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",

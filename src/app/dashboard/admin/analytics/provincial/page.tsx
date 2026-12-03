@@ -15,7 +15,8 @@ import { getOrientalMindoroLgus } from "@/data/oriental-mindoro-locations";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/roleGuard";
 import { isSimulationEnabled } from "@/lib/simulation-session";
-import SimulationPanel from "@/components/demo/SimulationPanel";
+import { getSyntheticSummary } from "@/lib/synthetic-officials-db";
+import SyntheticDataSummary from "@/components/demo/SyntheticDataSummary";
 
 export const dynamic = "force-dynamic";
 
@@ -411,7 +412,8 @@ async function getMunicipalityAnalytics() {
 export default async function AdminAnalyticsPage() {
   const session = await getServerSession(authOptions);
   const authorizedSession = requireRole(session, [Role.ADMIN]);
-  if (await isSimulationEnabled(authorizedSession)) return <SimulationPanel session={authorizedSession} view="analytics" />;
+  const simulationEnabled = await isSimulationEnabled(authorizedSession);
+  const syntheticSummary = simulationEnabled ? await getSyntheticSummary() : null;
 
   const { municipalities, summary } = await getMunicipalityAnalytics();
   const maxRegistered = Math.max(
@@ -440,6 +442,7 @@ export default async function AdminAnalyticsPage() {
 
   return (
     <div className="space-y-6">
+      {syntheticSummary ? <SyntheticDataSummary summary={syntheticSummary} detail /> : null}
       <section className="overflow-hidden rounded-2xl border border-glass-border bg-surface shadow-[0_24px_48px_-28px_var(--shadow-color)]">
         <div className="grid gap-5 p-5 sm:p-6 xl:grid-cols-[1fr_auto] xl:items-center">
           <div className="min-w-0">

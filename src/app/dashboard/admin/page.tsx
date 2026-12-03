@@ -18,14 +18,16 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/roleGuard";
 import { isSimulationEnabled } from "@/lib/simulation-session";
-import SimulationPanel from "@/components/demo/SimulationPanel";
+import { getSyntheticSummary } from "@/lib/synthetic-officials-db";
+import SyntheticDataSummary from "@/components/demo/SyntheticDataSummary";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardHomePage() {
   const session = await getServerSession(authOptions);
   const authorizedSession = requireRole(session, [Role.ADMIN]);
-  if (await isSimulationEnabled(authorizedSession)) return <SimulationPanel session={authorizedSession} view="dashboard" />;
+  const simulationEnabled = await isSimulationEnabled(authorizedSession);
+  const syntheticSummary = simulationEnabled ? await getSyntheticSummary() : null;
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -156,6 +158,7 @@ export default async function AdminDashboardHomePage() {
 
   return (
     <div className="space-y-5">
+      {syntheticSummary ? <SyntheticDataSummary summary={syntheticSummary} /> : null}
       <section className="overflow-hidden rounded-2xl border border-glass-border bg-surface shadow-[0_24px_48px_-28px_var(--shadow-color)]">
         <div className="grid gap-5 p-5 sm:p-6 xl:grid-cols-[1fr_auto] xl:items-center">
           <div className="min-w-0">

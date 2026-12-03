@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     : undefined;
   const params = request.nextUrl.searchParams;
   const page = Number(params.get("page") ?? "1");
-  const preview = getDemoPreview({
+  const preview = await getDemoPreview({
     municipality: params.get("municipality") ?? "",
     barangay: params.get("barangay") ?? "",
     position: params.get("position") ?? "",

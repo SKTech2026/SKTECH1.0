@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import TerminationConfirmModal from "@/components/admin/TerminationConfirmModal";
 import SKOfficialAdmissionWizard from "@/components/admission/SKOfficialAdmissionWizard";
+import SyntheticOfficialDirectory from "@/components/demo/SyntheticOfficialDirectory";
 import {
   MunicipalityOption,
   SKOfficialAdmissionSubmissionPayload,
@@ -72,7 +73,7 @@ const formatDate = (value: string | null) => {
   return date.toLocaleDateString();
 };
 
-export default function OfficialsPage() {
+export default function OfficialsPage({ showSyntheticData = false }: { showSyntheticData?: boolean } = {}) {
   const [officials, setOfficials] = useState<SKOfficialRecord[]>([]);
   const [municipalities, setMunicipalities] = useState<MunicipalityOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -309,6 +310,8 @@ export default function OfficialsPage() {
           </button>
         </div>
       </section>
+
+      {showSyntheticData ? <SyntheticOfficialDirectory /> : null}
 
       {error ? (
         <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">

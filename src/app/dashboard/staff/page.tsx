@@ -9,7 +9,8 @@ import { getActiveAnnouncements } from "@/lib/announcements";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/roleGuard";
 import { isSimulationEnabled } from "@/lib/simulation-session";
-import SimulationPanel from "@/components/demo/SimulationPanel";
+import { getSyntheticSummary } from "@/lib/synthetic-officials-db";
+import SyntheticDataSummary from "@/components/demo/SyntheticDataSummary";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,6 @@ export default async function StaffDashboardHomePage() {
   const session = await getServerSession(authOptions);
   const authorizedSession = requireRole(session, [Role.STAFF]);
   const staffMunicipalityId = authorizedSession.user.municipalityPresidentId;
-  if (staffMunicipalityId && await isSimulationEnabled(authorizedSession)) return <SimulationPanel session={authorizedSession} view="dashboard" />;
 
   if (!staffMunicipalityId) {
     return (
@@ -107,8 +107,16 @@ export default async function StaffDashboardHomePage() {
     },
   ];
 
+  const simulationEnabled = staffMunicipalityId && municipality
+    ? await isSimulationEnabled(authorizedSession)
+    : false;
+  const syntheticSummary = simulationEnabled && municipality
+    ? await getSyntheticSummary(municipality.name)
+    : null;
+
   return (
     <div className="space-y-6">
+      {syntheticSummary ? <SyntheticDataSummary summary={syntheticSummary} /> : null}
       <section className="overflow-hidden rounded-2xl border border-glass-border bg-surface shadow-xl backdrop-blur-md">
         <div className="grid gap-5 border-b border-glass-border bg-surface-elevated/60 px-6 py-5 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>

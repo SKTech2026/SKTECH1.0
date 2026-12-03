@@ -6,17 +6,8 @@ import test from "node:test";
 import { Role, UserStatus } from "@prisma/client";
 import ts from "typescript";
 
-const previewFilename = resolve("src/lib/demo-official-preview.ts");
-const previewCompiledFilename = previewFilename.replace(/\.ts$/, ".cjs");
-const previewSource = readFileSync(previewFilename, "utf8");
-const previewCode = ts.transpileModule(previewSource, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const previewModule = new Module(previewCompiledFilename, null);
-previewModule.filename = previewCompiledFilename;
-previewModule.paths = Module._nodeModulePaths(dirname(previewFilename));
-previewModule._compile(previewCode, previewCompiledFilename);
-const { getDemoPreview } = previewModule.exports;
+const require = createRequire(import.meta.url);
+const { getDemoPreview } = require("./synthetic-fixture.cjs");
 
 const securitySource = readFileSync(new URL("../src/lib/simulation-security.ts", import.meta.url), "utf8");
 const securityCode = ts.transpileModule(securitySource, {
@@ -31,12 +22,15 @@ const { canUseSimulation, isCurrentSimulationPrincipal, isSameOriginRequest, mak
 
 const readSource = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const simulationRoute = readSource("../src/app/api/simulation-mode/route.ts");
-const simulationToolbar = readSource("../src/components/demo/SimulationToolbar.tsx");
+const simulationSettingsToggle = readSource("../src/components/demo/SimulationSettingsToggle.tsx");
 const previewRoute = readSource("../src/app/api/admin/demo-preview/route.ts");
 const logoutButton = readSource("../src/components/auth/LogoutConfirmButton.tsx");
 const scanner = readSource("../src/app/mobile/staff-scanner/scanner-client.tsx");
 const authConfig = readSource("../src/lib/auth.ts");
 const simulationSession = readSource("../src/lib/simulation-session.ts");
+const syntheticDb = readSource("../src/lib/synthetic-officials-db.ts");
+const syntheticSeed = readSource("../scripts/synthetic-officials-db.cjs");
+const syntheticSummary = readSource("../src/components/demo/SyntheticDataSummary.tsx");
 const adminLayout = readSource("../src/app/dashboard/admin/layout.tsx");
 const staffLayout = readSource("../src/app/dashboard/staff/layout.tsx");
 const adminDashboard = readSource("../src/app/dashboard/admin/page.tsx");
@@ -70,6 +64,14 @@ test("municipal scope cannot be widened by query filters", () => {
   assert.equal(preview.denominator, preview.byMunicipality[0].barangays * 10);
   assert.ok(preview.directory.records.every((record) => record.municipality === "Bongabong"));
   assert.ok(preview.total < 3408);
+});
+
+test("single-municipality scope exposes only its own barangay filters", () => {
+  const preview = getDemoPreview({}, "Bongabong");
+  assert.ok(preview.filters.barangays.length > 0);
+  const selectedBarangay = preview.filters.barangays[0];
+  const filtered = getDemoPreview({ barangay: selectedBarangay }, "Bongabong");
+  assert.ok(filtered.directory.records.every((record) => record.municipality === "Bongabong" && record.barangay === selectedBarangay));
 });
 
 test("directory search and pagination return bounded consistent results", () => {
@@ -126,13 +128,18 @@ test("simulation APIs enforce same-origin activation and gate synthetic records"
   assert.match(simulationRoute, /if \(!\(await isSimulationAuthorized\(session\)\)\)/);
   assert.match(simulationRoute, /makeSimulationToken\(session!\.user\.id, session!\.authSessionId\)/);
   assert.match(simulationRoute, /Sign out and sign back in to refresh your session/);
-  assert.match(simulationToolbar, /result\?\.error/);
+  assert.match(simulationSettingsToggle, /result\?\.error/);
   assert.match(previewRoute, /getServerSession\(authOptions\)/);
   assert.match(previewRoute, /status: 401/);
   assert.match(previewRoute, /status: 403/);
   assert.match(previewRoute, /isSimulationEnabled\(session\)/);
   assert.match(previewRoute, /Cache-Control.*private, no-store/);
   assert.doesNotMatch(previewRoute, /prisma\.(?:sKOfficial|user|officialAttendance)\.(?:create|update|delete)/);
+  assert.match(syntheticDb, /FROM capstone_demo\.synthetic_officials/);
+  assert.match(syntheticDb, /WHERE is_synthetic IS TRUE/);
+  assert.match(syntheticSeed, /ON CONFLICT \(id\) DO NOTHING/);
+  assert.match(syntheticSeed, /DELETE FROM capstone_demo\.synthetic_officials WHERE is_synthetic IS TRUE/);
+  assert.doesNotMatch(syntheticSeed, /INSERT INTO (?:public\.)?(?:"?SKOfficial|"?User)/i);
 });
 
 test("application logout clears simulation state before sign-out", () => {
@@ -197,11 +204,20 @@ test("supported views switch to simulation and retain genuine-data fallbacks", (
     ["municipal profiling", staffProfiling],
   ]) {
     assert.match(source, /isSimulationEnabled/, `${path} must check the signed simulation state`);
-    assert.match(source, /SimulationPanel/, `${path} must use the shared simulation view`);
   }
+  for (const [path, source] of [
+    ["administrator dashboard", adminDashboard],
+    ["overall analytics", adminAnalytics],
+    ["provincial analytics", provincialAnalytics],
+    ["municipal dashboard", staffDashboard],
+    ["municipal analytics", staffAnalytics],
+  ]) assert.match(source, /getSyntheticSummary|SyntheticDataSummary/, `${path} must render shared database-backed summaries`);
+  assert.match(adminProfiling, /showSyntheticData=\{simulationEnabled\}/);
+  assert.match(staffProfiling, /showSyntheticData=\{simulationEnabled\}/);
   assert.match(adminDashboard, /prisma\.sKOfficial\.count/);
   assert.match(staffDashboard, /prisma\.sKOfficial\.count/);
   assert.match(provincialAnalytics, /getMunicipalityAnalytics\(\)/);
   assert.match(adminAnalytics, /DashboardHubPage/);
   assert.match(staffAnalytics, /DashboardHubPage/);
+  assert.match(syntheticSummary, /row\.barangayStats\.map/);
 });

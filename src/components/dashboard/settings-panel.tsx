@@ -4,12 +4,15 @@ import { LogOut, UserCircle2 } from "lucide-react";
 
 import LogoutConfirmButton from "@/components/auth/LogoutConfirmButton";
 import ThemeSelector from "@/components/dashboard/theme-selector";
+import SimulationSettingsToggle from "@/components/demo/SimulationSettingsToggle";
 import LanguageSwitcher from "@/components/i18n/LanguageSwitcher";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 type SettingsPanelProps = {
   roleLabel: string;
   logoutCallbackUrl?: string;
+  simulationEnabled?: boolean;
+  simulationAvailable?: boolean;
   account: {
     name: string | null | undefined;
     email: string | null | undefined;
@@ -21,6 +24,8 @@ type SettingsPanelProps = {
 export default function SettingsPanel({
   roleLabel,
   logoutCallbackUrl = "/login",
+  simulationEnabled = false,
+  simulationAvailable = false,
   account,
 }: SettingsPanelProps) {
   const { t } = useLanguage();
@@ -54,6 +59,15 @@ export default function SettingsPanel({
         <h3 className="text-lg font-semibold text-[color:var(--color-foreground)]">{t("Language")}</h3>
         <div className="mt-4"><LanguageSwitcher /></div>
       </section>
+
+      {simulationAvailable ? (
+        <section className="glass-card rounded-3xl p-5 sm:p-6">
+          <h3 className="text-lg font-semibold text-[color:var(--color-foreground)]">Testing data</h3>
+          <div className="mt-3">
+            <SimulationSettingsToggle enabled={simulationEnabled} />
+          </div>
+        </section>
+      ) : null}
 
       <section className="grid gap-4 lg:grid-cols-[1.25fr,0.75fr]">
         <article className="glass-card rounded-3xl p-5 sm:p-6">
