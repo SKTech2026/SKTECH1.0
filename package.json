@@ -9,6 +9,8 @@
     "lint": "eslint",
     "seed": "node prisma/seed-geography-only.js",
     "seed:geography:apply": "node prisma/seed-geography-only.js --apply",
+    "seed:geography:demo": "node scripts/demo-geography.cjs",
+    "seed:geography:demo:apply": "node scripts/demo-geography.cjs --apply --confirm-demo-write",
     "seed:officials:demo": "node scripts/demo-officials.cjs seed",
     "seed:officials:demo:apply": "node scripts/demo-officials.cjs seed --apply --confirm-demo-write",
     "seed:officials:demo:verify": "node scripts/demo-officials.cjs verify",

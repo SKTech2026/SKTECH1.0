@@ -23,12 +23,12 @@ function nameFor(key) {
 }
 function validateTarget(env) {
   const raw = env.DEMO_DATABASE_URL;
-  if (!raw || env.RAILWAY_ENVIRONMENT_NAME !== 'sktech-demo' || env.SKTECH_DEMO_DATASET !== 'true' ||
-      !env.RAILWAY_ENVIRONMENT_ID || env.RAILWAY_ENVIRONMENT_ID !== env.SKTECH_DEMO_ENVIRONMENT_ID) throw new Error('A dedicated sktech-demo environment is required.');
+  if (!raw || env.RAILWAY_ENVIRONMENT_NAME !== 'sktech-capstone-demo' || env.SKTECH_DEMO_DATASET !== 'true' ||
+      !env.RAILWAY_ENVIRONMENT_ID || env.RAILWAY_ENVIRONMENT_ID !== env.SKTECH_DEMO_ENVIRONMENT_ID) throw new Error('A dedicated sktech-capstone-demo environment is required.');
   const url = new URL(raw);
   const host = env.DEMO_DATABASE_HOST?.toLowerCase();
   if (!['postgres:', 'postgresql:'].includes(url.protocol) || !host || url.hostname.toLowerCase() !== host ||
-      !/^[a-z0-9.-]+\.rlwy\.net$/i.test(host) || !/^\/[a-zA-Z0-9_-]{1,63}$/.test(url.pathname) ||
+      !/^[a-z0-9-]+\.railway\.internal$/i.test(host) || !/^\/[a-zA-Z0-9_-]{1,63}$/.test(url.pathname) ||
       (env.PRODUCTION_DATABASE_URL && raw === env.PRODUCTION_DATABASE_URL) || /supabase/i.test(raw)) throw new Error('Demo database target validation failed.');
   return raw;
 }

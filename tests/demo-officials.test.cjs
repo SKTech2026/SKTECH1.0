@@ -39,10 +39,11 @@ test('missing canonical relationships block a complete plan', () => {
 });
 
 test('production and ordinary fresh targets are rejected before connection', () => {
-  const base = { DEMO_DATABASE_URL:'postgresql://user:pass@demo.proxy.rlwy.net:1234/demo', DEMO_DATABASE_HOST:'demo.proxy.rlwy.net', RAILWAY_ENVIRONMENT_NAME:'sktech-demo', RAILWAY_ENVIRONMENT_ID:'demo-id', SKTECH_DEMO_ENVIRONMENT_ID:'demo-id', SKTECH_DEMO_DATASET:'true' };
+  const base = { DEMO_DATABASE_URL:'postgresql://user:pass@sktech-capstone-postgres.railway.internal:5432/railway', DEMO_DATABASE_HOST:'sktech-capstone-postgres.railway.internal', RAILWAY_ENVIRONMENT_NAME:'sktech-capstone-demo', RAILWAY_ENVIRONMENT_ID:'demo-id', SKTECH_DEMO_ENVIRONMENT_ID:'demo-id', SKTECH_DEMO_DATASET:'true' };
   assert.equal(core.validateTarget(base),base.DEMO_DATABASE_URL);
   assert.throws(()=>core.validateTarget({...base,RAILWAY_ENVIRONMENT_NAME:'sktech-fresh'}));
   assert.throws(()=>core.validateTarget({...base,PRODUCTION_DATABASE_URL:base.DEMO_DATABASE_URL}));
   assert.throws(()=>core.validateTarget({...base,RAILWAY_ENVIRONMENT_ID:'production-id'}));
   assert.throws(()=>core.validateTarget({...base,DEMO_DATABASE_HOST:'other.proxy.rlwy.net'}));
+  assert.throws(()=>core.validateTarget({...base,DEMO_DATABASE_URL:'postgresql://user:pass@demo.proxy.rlwy.net:1234/demo',DEMO_DATABASE_HOST:'demo.proxy.rlwy.net'}));
 });

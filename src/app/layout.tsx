@@ -79,7 +79,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {process.env.SKTECH_DEMO_DATASET === "true" && process.env.RAILWAY_ENVIRONMENT_NAME === "sktech-demo" &&
+        {process.env.SKTECH_DEMO_DATASET === "true" && process.env.RAILWAY_ENVIRONMENT_NAME === "sktech-capstone-demo" &&
           process.env.RAILWAY_ENVIRONMENT_ID && process.env.RAILWAY_ENVIRONMENT_ID === process.env.SKTECH_DEMO_ENVIRONMENT_ID ? (
           <div role="status" className="relative z-[100] bg-amber-300 px-4 py-2 text-center text-sm font-bold text-slate-950">
             Demonstration environment · Synthetic registration data

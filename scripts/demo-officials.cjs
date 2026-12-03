@@ -17,7 +17,7 @@ async function main() {
     const municipalities = await db.municipality.findMany({ where:{ province:'Oriental Mindoro' }, select:{ id:true,name:true,province:true,barangays:{select:{id:true,name:true}} } });
     const officials = await db.sKOfficial.findMany({ select:{id:true,email:true,firstName:true,middleName:true,lastName:true,barangayId:true,municipalityId:true,position:true,userId:true} });
     const plan = core.generatePlan(municipalities,officials);
-    const report = { environment:'sktech-demo', mode, dryRun:!apply, municipalities:municipalities.length,
+    const report = { environment:'sktech-capstone-demo', mode, dryRun:!apply, municipalities:municipalities.length,
       canonicalBarangays:core.geography.totalBarangays, matchedCanonicalBarangays:core.canonicalMatches(municipalities).result.length,
       denominator:plan.denominator,targetCoverage:.8,targetTotal:plan.target,
       existingGenuine:plan.existingGenuine,existingCanonical:plan.existingCanonical,
