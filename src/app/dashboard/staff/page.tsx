@@ -8,6 +8,8 @@ import { authOptions } from "@/lib/auth";
 import { getActiveAnnouncements } from "@/lib/announcements";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/roleGuard";
+import { isSimulationEnabled } from "@/lib/simulation-session";
+import SimulationPanel from "@/components/demo/SimulationPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,7 @@ export default async function StaffDashboardHomePage() {
   const session = await getServerSession(authOptions);
   const authorizedSession = requireRole(session, [Role.STAFF]);
   const staffMunicipalityId = authorizedSession.user.municipalityPresidentId;
+  if (staffMunicipalityId && await isSimulationEnabled(authorizedSession)) return <SimulationPanel session={authorizedSession} view="dashboard" />;
 
   if (!staffMunicipalityId) {
     return (

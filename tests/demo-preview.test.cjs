@@ -9,10 +9,11 @@ const ts = require('typescript');
 const filename = path.resolve(__dirname, '../src/lib/demo-official-preview.ts');
 const source = fs.readFileSync(filename, 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022 } }).outputText;
-const loaded = new Module(filename, module);
-loaded.filename = filename;
+const compiledFilename = filename.replace(/\.ts$/, '.cjs');
+const loaded = new Module(compiledFilename, module);
+loaded.filename = compiledFilename;
 loaded.paths = Module._nodeModulePaths(path.dirname(filename));
-loaded._compile(compiled, filename);
+loaded._compile(compiled, compiledFilename);
 const { getDemoOfficials, getDemoPreview } = loaded.exports;
 
 test('read-only preview has 3408 fictional officials and separate summary dimensions', () => {

@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { authOptions } from "@/lib/auth";
 import { requireDashboardRole } from "@/lib/roleGuard";
 import RoleShell, { RoleShellItem } from "@/components/dashboard/role-shell";
+import SimulationToolbar from "@/components/demo/SimulationToolbar";
+import { isSimulationEnabled } from "@/lib/simulation-session";
 
 const staffItems: RoleShellItem[] = [
   {
@@ -94,6 +96,7 @@ export default async function StaffDashboardLayout({
   const authorizedSession = requireDashboardRole(session, [Role.STAFF], {
     unauthenticatedRedirect: "/login?role=STAFF",
   });
+  const simulationEnabled = await isSimulationEnabled(authorizedSession);
 
   return (
     <RoleShell
@@ -109,6 +112,7 @@ export default async function StaffDashboardLayout({
         email: authorizedSession.user.email,
       }}
     >
+      <SimulationToolbar enabled={simulationEnabled} role="STAFF" />
       {children}
     </RoleShell>
   );

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { signOut } from "next-auth/react";
+import { clearSimulationCookie } from "@/lib/simulation-client";
 
 type LogoutConfirmButtonProps = {
   callbackUrl?: string;
@@ -19,6 +20,11 @@ export default function LogoutConfirmButton({
   "aria-label": ariaLabel,
 }: LogoutConfirmButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
+
+  async function logout() {
+    await clearSimulationCookie();
+    await signOut({ callbackUrl });
+  }
 
   useEffect(() => {
     if (!isOpen) {
@@ -73,7 +79,7 @@ export default function LogoutConfirmButton({
               </button>
               <button
                 type="button"
-                onClick={() => void signOut({ callbackUrl })}
+                onClick={() => void logout()}
                 className="inline-flex min-h-10 items-center justify-center rounded-xl border border-red-600 bg-red-700 px-4 py-2 text-sm font-semibold text-white motion-safe:transition-colors motion-safe:duration-200 hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
               >
                 Log out

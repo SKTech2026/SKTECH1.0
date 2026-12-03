@@ -17,12 +17,15 @@ import {
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/roleGuard";
+import { isSimulationEnabled } from "@/lib/simulation-session";
+import SimulationPanel from "@/components/demo/SimulationPanel";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardHomePage() {
   const session = await getServerSession(authOptions);
   const authorizedSession = requireRole(session, [Role.ADMIN]);
+  if (await isSimulationEnabled(authorizedSession)) return <SimulationPanel session={authorizedSession} view="dashboard" />;
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);

@@ -14,6 +14,8 @@ import { orientalMindoroMunicipalitiesGeoJson } from "@/data/oriental-mindoro-mu
 import { getOrientalMindoroLgus } from "@/data/oriental-mindoro-locations";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/roleGuard";
+import { isSimulationEnabled } from "@/lib/simulation-session";
+import SimulationPanel from "@/components/demo/SimulationPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -408,7 +410,8 @@ async function getMunicipalityAnalytics() {
 
 export default async function AdminAnalyticsPage() {
   const session = await getServerSession(authOptions);
-  requireRole(session, [Role.ADMIN]);
+  const authorizedSession = requireRole(session, [Role.ADMIN]);
+  if (await isSimulationEnabled(authorizedSession)) return <SimulationPanel session={authorizedSession} view="analytics" />;
 
   const { municipalities, summary } = await getMunicipalityAnalytics();
   const maxRegistered = Math.max(

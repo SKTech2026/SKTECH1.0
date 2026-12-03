@@ -39,9 +39,9 @@ export function getDemoOfficials(): readonly DemoOfficial[] {
   return cached;
 }
 
-export function getDemoPreview(query: { municipality?: string; barangay?: string; position?: string; search?: string; page?: number }) {
-  const all = getDemoOfficials();
-  const names = core.geography.lgus.map((lgu) => lgu.name);
+export function getDemoPreview(query: { municipality?: string; barangay?: string; position?: string; search?: string; page?: number }, scopeMunicipality?: string) {
+  const names = core.geography.lgus.map((lgu) => lgu.name).filter((name) => !scopeMunicipality || name === scopeMunicipality || (name === "City of Calapan" && scopeMunicipality === "Calapan City"));
+  const all = getDemoOfficials().filter((person) => names.includes(person.municipality));
   const municipality = names.includes(query.municipality ?? "") ? query.municipality! : "";
   const barangays = municipality ? core.geography.lgus.find((lgu) => lgu.name === municipality)?.barangays ?? [] : [];
   const barangay = barangays.includes(query.barangay ?? "") ? query.barangay! : "";
@@ -56,7 +56,7 @@ export function getDemoPreview(query: { municipality?: string; barangay?: string
   const pageSize = 25;
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const page = Math.min(pages, Math.max(1, Number.isFinite(query.page) ? Math.floor(query.page!) : 1));
-  const byMunicipality = core.geography.lgus.map((lgu) => {
+  const byMunicipality = core.geography.lgus.filter((lgu) => names.includes(lgu.name)).map((lgu) => {
     const records = all.filter((person) => person.municipality === lgu.name);
     return { name: lgu.name, barangays: lgu.barangays.length, registered: records.length,
       possible: lgu.barangays.length * 10, barangayStats: lgu.barangays.map((name) => ({ name, registered: records.filter((person) => person.barangay === name).length })) };
@@ -67,7 +67,8 @@ export function getDemoPreview(query: { municipality?: string; barangay?: string
     const month = person.registeredAt.slice(0, 7);
     monthly.set(month, (monthly.get(month) ?? 0) + 1);
   }
-  return { total: all.length, denominator: core.geography.totalBarangays * 10, coverage: all.length / (core.geography.totalBarangays * 10),
+  const denominator = byMunicipality.reduce((total, row) => total + row.possible, 0);
+  return { total: all.length, denominator, coverage: denominator ? all.length / denominator : 0,
     byMunicipality, byPosition, monthly: [...monthly].sort(([a], [b]) => a.localeCompare(b)).map(([month, count]) => ({ month, count })),
     filters: { municipalities: names, barangays, positions },
     directory: { records: filtered.slice((page - 1) * pageSize, page * pageSize), total: filtered.length, page, pages, pageSize } };

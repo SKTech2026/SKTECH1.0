@@ -1,6 +1,7 @@
 "use client";
 
 import { signOut } from "next-auth/react";
+import { clearSimulationCookie } from "@/lib/simulation-client";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -553,7 +554,7 @@ export default function MobileStaffScannerClient() {
         }).catch(() => {
           // Ignore audit failure.
         });
-        void signOut({ callbackUrl: "/login?role=STAFF&error=inactive_timeout" });
+        void clearSimulationCookie().finally(() => signOut({ callbackUrl: "/login?role=STAFF&error=inactive_timeout" }));
       }, INACTIVITY_TIMEOUT_MS);
     };
 

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { OfficialOtpPurpose, Role, UserStatus } from "@prisma/client";
 import { compare } from "bcryptjs";
@@ -457,6 +458,7 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user?.id) {
         token.id = user.id;
+        token.simulationSessionId = randomUUID();
       }
 
       if (user && "role" in user && user.role) {
@@ -525,6 +527,7 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
+      session.authSessionId = typeof token.simulationSessionId === "string" ? token.simulationSessionId : "";
       if (session.user) {
         session.user.id = token.id ?? token.sub ?? "";
         session.user.role = (token.role as Role | undefined) ?? Role.OFFICIAL;
