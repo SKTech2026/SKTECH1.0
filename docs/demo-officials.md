@@ -1,5 +1,7 @@
 # Synthetic SK official demo dataset
 
+> Superseded for the capstone defense by [temporary-demo-mode.md](temporary-demo-mode.md). The guarded database seed workflow below is not used on `sktech-fresh`.
+
 This plan is for a separate `sktech-capstone-demo` Railway environment and database. It must not run against `sktech-fresh` or production. The UI banner appears only when `SKTECH_DEMO_DATASET=true`, the Railway environment name is `sktech-capstone-demo`, and its ID matches the configured demo ID.
 
 ## Calculation and architecture

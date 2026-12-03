@@ -8,6 +8,12 @@ import RoleShell, { RoleShellItem } from "@/components/dashboard/role-shell";
 
 const adminItems: RoleShellItem[] = [
   {
+    href: "/dashboard/admin/demo-preview",
+    label: "Demo Preview",
+    description: "Administrator-only synthetic data",
+    icon: "barChart3",
+  },
+  {
     href: "/dashboard/admin",
     label: "System Overview",
     description: "Provincial administration",
@@ -125,6 +131,7 @@ const adminItems: RoleShellItem[] = [
 
 const desktopItems: RoleShellItem[] = [
   { href: "/dashboard/admin", label: "Dashboard", description: "System overview", icon: "layoutDashboard" },
+  { href: "/dashboard/admin/demo-preview", label: "Demo Preview", description: "Synthetic capstone view", icon: "barChart3" },
   { href: "/dashboard/admin/analytics", label: "Overall Analytics", description: "Reports and insights", icon: "barChart3", activePaths: ["/dashboard/admin/kk-analytics"] },
   { href: "/dashboard/admin/user-access", label: "User & Access Management", description: "Staff and municipalities", icon: "userCog", activePaths: ["/dashboard/admin/staff-admission", "/dashboard/admin/staff-access", "/dashboard/admin/municipalities", "/dashboard/admin/archive"] },
   { href: "/dashboard/admin/account-management", label: "Account Management", description: "SK Official and KK Member accounts", icon: "users" },
