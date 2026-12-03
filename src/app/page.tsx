@@ -500,98 +500,17 @@ export default function HomePage() {
               </p>
             </motion.div>
 
-            <div className="relative mt-12">
-              <div className="absolute -right-16 -top-16 hidden h-48 w-48 rounded-[3rem] bg-[#0a3aa2] p-8 shadow-[0_28px_80px_-40px_rgba(10,58,162,0.9)] md:block">
-                <ShieldCheck className="h-full w-full text-[#f3c72b]" />
-              </div>
-              <div className="absolute -bottom-14 -left-12 hidden h-44 w-44 rounded-[3rem] bg-[#cf2638] p-8 shadow-[0_28px_80px_-40px_rgba(207,38,56,0.9)] md:block">
-                <QrCode className="h-full w-full text-white" />
-              </div>
-
-              <div className="relative overflow-hidden rounded-[28px] border border-white/70 bg-[#06132d] text-white shadow-[0_28px_80px_-38px_rgba(6,19,45,0.75)]">
-                <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-                  <div className="flex gap-2">
-                    <span className="h-3 w-3 rounded-full bg-[#cf2638]" />
-                    <span className="h-3 w-3 rounded-full bg-[#f3c72b]" />
-                    <span className="h-3 w-3 rounded-full bg-[#1452d9]" />
-                  </div>
-                  <p className="hidden text-xs font-bold uppercase text-white/35 sm:block">
-                    SKTECH governance workspace
-                  </p>
-                  <span className="h-2 w-16 rounded-full bg-white/10" />
-                </div>
-
-                <div className="grid gap-0 lg:grid-cols-[230px_1fr]">
-                  <aside className="hidden border-r border-white/10 p-6 lg:block">
-                    <div className="flex items-center gap-3 text-sm font-black">
-                      <Image
-                        src={logoPath}
-                        alt=""
-                        width={34}
-                        height={34}
-                        className="h-8 w-8 object-contain"
-                      />
-                      SKTECH
-                    </div>
-                    <div className="mt-10 grid gap-2 text-sm text-white/45">
-                      <span className="rounded-xl bg-[#1452d9]/20 px-3 py-3 text-[#dbe7ff]">Overview</span>
-                      <span className="px-3 py-3">Officials</span>
-                      <span className="px-3 py-3">Attendance</span>
-                      <span className="px-3 py-3">Analytics</span>
-                    </div>
-                  </aside>
-
-                  <div className="p-5 sm:p-8">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <p className="text-xs font-bold uppercase text-[#f3c72b]">Provincial overview</p>
-                        <h3 className="mt-2 text-2xl font-black">Connected council operations</h3>
-                      </div>
-                      <span className="w-fit rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3 py-1 text-xs font-bold text-emerald-200">
-                        Role-aware
-                      </span>
-                    </div>
-
-                    <div className="mt-8 grid gap-4 md:grid-cols-3">
-                      {[
-                        ["Official records", "Unified"],
-                        ["Digital IDs", "QR-ready"],
-                        ["Analytics", "Live"],
-                      ].map(([label, value]) => (
-                        <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.06] p-5">
-                          <p className="text-sm text-white/45">{label}</p>
-                          <p className="mt-4 text-3xl font-black">{value}</p>
-                          <div className="mt-4 h-2 rounded-full bg-white/10">
-                            <div className="h-full w-4/5 rounded-full bg-[#f3c72b]" />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="mt-5 grid gap-4 md:grid-cols-[1.4fr_1fr]">
-                      <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#1452d9]/25 to-white/[0.03] p-5">
-                        <p className="text-sm font-bold text-white">Governance activity</p>
-                        <div className="mt-5 flex h-24 items-end gap-3">
-                          {[38, 62, 44, 86, 70, 96, 78].map((height, index) => (
-                            <span
-                              key={index}
-                              className="w-full rounded-t-lg bg-[#f3c72b]/80"
-                              style={{ height: `${height}%` }}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                      <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5">
-                        <p className="text-sm text-white/45">Next workflow</p>
-                        <p className="mt-3 text-lg font-black">Profile to ID</p>
-                        <p className="mt-2 flex items-center gap-2 text-sm text-[#dbe7ff]">
-                          <QrCode className="h-4 w-4" /> Credential verification enabled
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="mx-auto mt-12 max-w-5xl overflow-hidden rounded-[20px] border border-[#c9d8ef] bg-[#06132d] shadow-[0_28px_80px_-38px_rgba(6,19,45,0.55)]">
+              <video
+                className="block h-auto w-full"
+                src="/assets/overview.mp4"
+                controls
+                playsInline
+                preload="metadata"
+                aria-label="SKTECH platform overview video"
+              >
+                Your browser does not support video playback.
+              </video>
             </div>
           </div>
         </section>
