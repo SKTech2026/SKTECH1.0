@@ -91,12 +91,14 @@ export default async function AdminDashboardHomePage() {
       tone: "text-accent",
       Icon: CalendarDays,
     },
-    {
-      label: "Registered Officials",
-      value: officialCount,
-      tone: "text-accent",
-      Icon: BadgeCheck,
-    },
+   {
+  label: syntheticSummary
+    ? "Registered Officials"
+    : "Registered Officials",
+  value: syntheticSummary?.total ?? officialCount,
+  tone: "text-accent",
+  Icon: BadgeCheck,
+},
     {
       label: "Attendance Today",
       value: todayAttendance,
@@ -239,10 +241,16 @@ export default async function AdminDashboardHomePage() {
               <span className="text-lg font-bold text-foreground">{activeStaff}</span>
             </div>
             <div className="flex items-center justify-between rounded-xl border border-glass-border bg-surface-elevated/45 px-4 py-3">
-              <span className="text-sm text-muted"><TranslatedText text="Registered officials" /></span>
-              <span className="text-lg font-bold text-foreground">
-                {officialCount}
-              </span>
+              <span className="text-sm text-muted">
+  <TranslatedText
+    text={syntheticSummary
+      ? "Test officials"
+      : "Registered officials"}
+  />
+</span>
+<span className="text-lg font-bold text-foreground">
+  {syntheticSummary?.total ?? officialCount}
+</span>
             </div>
           </div>
         </article>
