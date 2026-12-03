@@ -121,7 +121,7 @@ test("signed simulation cookies reject tampering, account switches, session swit
 });
 
 test("simulation APIs enforce same-origin activation and gate synthetic records", () => {
-  assert.match(simulationRoute, /isSameOriginRequest\(origin, request\.url, request\.headers\)/);
+  assert.match(simulationRoute, /isSameOriginRequest\(origin, request\.url, request\.headers, canonicalOrigin\)/);
   assert.match(simulationRoute, /if \(!enabled\)[\s\S]*?maxAge: 0[\s\S]*?return response/);
   assert.match(simulationRoute, /if \(!\(await isSimulationAuthorized\(session\)\)\)/);
   assert.match(simulationRoute, /makeSimulationToken\(session!\.user\.id, session!\.authSessionId\)/);
@@ -167,6 +167,8 @@ test("same-origin checks accept trusted Railway forwarding and local requests on
     "x-forwarded-proto": "https",
   });
   assert.equal(isSameOriginRequest("https://sktech-ormin.com", "http://10.0.0.4:3000/api/simulation-mode", railwayHeaders), true);
+  assert.equal(isSameOriginRequest("https://sktech-ormin.com", "http://10.0.0.4:3000/api/simulation-mode", new Headers(), "https://sktech-ormin.com"), true);
+  assert.equal(isSameOriginRequest("https://attacker.example", "http://10.0.0.4:3000/api/simulation-mode", railwayHeaders, "https://sktech-ormin.com"), false);
   assert.equal(isSameOriginRequest("https://attacker.example", "http://10.0.0.4:3000/api/simulation-mode", railwayHeaders), false);
   assert.equal(isSameOriginRequest("https://sktech-ormin.com", "http://10.0.0.4:3000/api/simulation-mode", new Headers({ "x-forwarded-host": "sktech-ormin.com" })), false);
   assert.equal(isSameOriginRequest("http://localhost:3001", "http://localhost:3001/api/simulation-mode", new Headers({ host: "localhost:3001" })), true);

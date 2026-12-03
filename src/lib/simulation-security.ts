@@ -48,10 +48,18 @@ export function isCurrentSimulationPrincipal(session: Session | null, principal:
   return principal.role === Role.ADMIN || principal.municipalityPresidentId === session!.user.municipalityPresidentId;
 }
 
-export function isSameOriginRequest(origin: string | null, requestUrl: string, headers: Pick<Headers, "get">): boolean {
+export function isSameOriginRequest(
+  origin: string | null,
+  requestUrl: string,
+  headers: Pick<Headers, "get">,
+  canonicalOrigin?: string,
+): boolean {
   if (!origin) return false;
 
   try {
+    const suppliedOrigin = new URL(origin).origin;
+    if (canonicalOrigin) return suppliedOrigin === new URL(canonicalOrigin).origin;
+
     const request = new URL(requestUrl);
     const forwardedHost = headers.get("x-forwarded-host")?.split(",")[0].trim();
     const host = forwardedHost || headers.get("host") || request.host;
@@ -59,7 +67,7 @@ export function isSameOriginRequest(origin: string | null, requestUrl: string, h
     const protocol = forwardedProtocol || request.protocol.slice(0, -1);
     if (protocol !== "http" && protocol !== "https") return false;
 
-    return new URL(origin).origin === new URL(`${protocol}://${host}`).origin;
+    return suppliedOrigin === new URL(`${protocol}://${host}`).origin;
   } catch {
     return false;
   }

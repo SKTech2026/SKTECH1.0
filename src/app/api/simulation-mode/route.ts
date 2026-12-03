@@ -1,11 +1,13 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
+import { MAIN_PUBLIC_URL } from "@/lib/public-domains";
 import { isSameOriginRequest, isSimulationAuthorized, makeSimulationToken, SIMULATION_COOKIE, simulationCookieOptions } from "@/lib/simulation-session";
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
-  if (!isSameOriginRequest(origin, request.url, request.headers)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  const canonicalOrigin = process.env.NODE_ENV === "production" ? MAIN_PUBLIC_URL : undefined;
+  if (!isSameOriginRequest(origin, request.url, request.headers, canonicalOrigin)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   let enabled: unknown;
   try { enabled = (await request.json() as { enabled?: unknown }).enabled; } catch { return NextResponse.json({ error: "Invalid request" }, { status: 400 }); }
   if (typeof enabled !== "boolean") return NextResponse.json({ error: "Invalid request" }, { status: 400 });
