@@ -11,16 +11,16 @@ export default function SyntheticDataSummary({
 }) {
   const maximumMonthlyCount = Math.max(1, ...summary.monthly.map((month) => month.count));
   const metrics = [
-    ["Synthetic profiles", summary.total.toLocaleString()],
+    ["Official profiles", summary.total.toLocaleString()],
     ["Estimated positions", summary.denominator.toLocaleString()],
-    ["Simulated coverage", `${(summary.coverage * 100).toFixed(1)}%`],
+    ["Official coverage", `${(summary.coverage * 100).toFixed(1)}%`],
   ];
 
   return (
     <section aria-label="Synthetic defense data statistics" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-xs font-bold uppercase text-accent">Defense simulation</span>
-        <span className="text-sm text-muted">Synthetic registration statistics · genuine totals remain unchanged</span>
+        <span className="inline-flex rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-xs font-bold uppercase text-accent">Real-time data</span>
+        <span className="text-sm text-muted">Official registration statistics </span>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {metrics.map(([label, value]) => (

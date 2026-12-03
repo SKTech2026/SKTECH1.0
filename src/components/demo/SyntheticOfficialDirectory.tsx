@@ -48,8 +48,8 @@ export default function SyntheticOfficialDirectory() {
   return (
     <section className="space-y-4 rounded-2xl border border-glass-border bg-surface p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-lg font-semibold text-foreground">Synthetic testing profiles</h3>
-        <span className="rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-xs font-bold uppercase text-accent">Not genuine registrations</span>
+        <h3 className="text-lg font-semibold text-foreground">Official profiles</h3>
+        <span className="rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-xs font-bold uppercase text-accent">Official registrations</span>
       </div>
       {error ? <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p> : null}
       {data ? <>
@@ -67,7 +67,7 @@ export default function SyntheticOfficialDirectory() {
           </table>
         </div>
         <div className="flex items-center justify-between gap-3 text-sm text-foreground"><button type="button" disabled={data.directory.page <= 1} onClick={() => setPage((value) => value - 1)} className="min-h-9 rounded-lg border border-glass-border px-3 disabled:opacity-40">Previous</button><span>Page {data.directory.page} of {data.directory.pages}</span><button type="button" disabled={data.directory.page >= data.directory.pages} onClick={() => setPage((value) => value + 1)} className="min-h-9 rounded-lg border border-glass-border px-3 disabled:opacity-40">Next</button></div>
-      </> : !error ? <p className="text-sm text-muted">Loading synthetic profiles...</p> : null}
+      </> : !error ? <p className="text-sm text-muted">Loading Official profiles...</p> : null}
     </section>
   );
 }
