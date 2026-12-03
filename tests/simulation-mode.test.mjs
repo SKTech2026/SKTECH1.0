@@ -27,10 +27,11 @@ const securityRequire = (specifier) => specifier === "./auth-config"
   ? { resolveAuthSecret: () => undefined }
   : createRequire(new URL("../src/lib/simulation-security.ts", import.meta.url))(specifier);
 new Function("require", "module", "exports", securityCode)(securityRequire, securityModule, securityModule.exports);
-const { canUseSimulation, isCurrentSimulationPrincipal, makeSimulationToken, verifySimulationToken } = securityModule.exports;
+const { canUseSimulation, isCurrentSimulationPrincipal, isSameOriginRequest, makeSimulationToken, verifySimulationToken } = securityModule.exports;
 
 const readSource = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const simulationRoute = readSource("../src/app/api/simulation-mode/route.ts");
+const simulationToolbar = readSource("../src/components/demo/SimulationToolbar.tsx");
 const previewRoute = readSource("../src/app/api/admin/demo-preview/route.ts");
 const logoutButton = readSource("../src/components/auth/LogoutConfirmButton.tsx");
 const scanner = readSource("../src/app/mobile/staff-scanner/scanner-client.tsx");
@@ -120,10 +121,12 @@ test("signed simulation cookies reject tampering, account switches, session swit
 });
 
 test("simulation APIs enforce same-origin activation and gate synthetic records", () => {
-  assert.match(simulationRoute, /new URL\(origin\)\.origin !== new URL\(request\.url\)\.origin/);
+  assert.match(simulationRoute, /isSameOriginRequest\(origin, request\.url, request\.headers\)/);
   assert.match(simulationRoute, /if \(!enabled\)[\s\S]*?maxAge: 0[\s\S]*?return response/);
   assert.match(simulationRoute, /if \(!\(await isSimulationAuthorized\(session\)\)\)/);
   assert.match(simulationRoute, /makeSimulationToken\(session!\.user\.id, session!\.authSessionId\)/);
+  assert.match(simulationRoute, /Sign out and sign back in to refresh your session/);
+  assert.match(simulationToolbar, /result\?\.error/);
   assert.match(previewRoute, /getServerSession\(authOptions\)/);
   assert.match(previewRoute, /status: 401/);
   assert.match(previewRoute, /status: 403/);
@@ -155,6 +158,20 @@ test("current role, approval, and municipality assignment are revalidated", () =
   assert.equal(isCurrentSimulationPrincipal(session, { ...principal, role: Role.OFFICIAL }), false);
   assert.equal(isCurrentSimulationPrincipal(session, { ...principal, status: UserStatus.INACTIVE }), false);
   assert.equal(isCurrentSimulationPrincipal(session, null), false);
+});
+
+test("same-origin checks accept trusted Railway forwarding and local requests only", () => {
+  const railwayHeaders = new Headers({
+    host: "sktech-production.up.railway.app",
+    "x-forwarded-host": "sktech-ormin.com",
+    "x-forwarded-proto": "https",
+  });
+  assert.equal(isSameOriginRequest("https://sktech-ormin.com", "http://10.0.0.4:3000/api/simulation-mode", railwayHeaders), true);
+  assert.equal(isSameOriginRequest("https://attacker.example", "http://10.0.0.4:3000/api/simulation-mode", railwayHeaders), false);
+  assert.equal(isSameOriginRequest("https://sktech-ormin.com", "http://10.0.0.4:3000/api/simulation-mode", new Headers({ "x-forwarded-host": "sktech-ormin.com" })), false);
+  assert.equal(isSameOriginRequest("http://localhost:3001", "http://localhost:3001/api/simulation-mode", new Headers({ host: "localhost:3001" })), true);
+  assert.equal(isSameOriginRequest(null, "http://localhost:3001/api/simulation-mode", new Headers()), false);
+  assert.equal(isSameOriginRequest("not a url", "http://localhost:3001/api/simulation-mode", new Headers()), false);
 });
 
 test("simulation cookie uses secure attributes and the retired page has no navigation link", () => {

@@ -20,7 +20,10 @@ export default function SimulationToolbar({ enabled, role }: { enabled: boolean;
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ enabled: !enabled }), cache: "no-store",
       });
-      if (!response.ok) throw new Error("Unable to change simulation mode.");
+      if (!response.ok) {
+        const result = await response.json().catch(() => null) as { error?: unknown } | null;
+        throw new Error(typeof result?.error === "string" ? result.error : "Unable to change simulation mode.");
+      }
       router.refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to change simulation mode."); }
     finally { setBusy(false); }

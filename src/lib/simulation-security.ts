@@ -47,3 +47,20 @@ export function isCurrentSimulationPrincipal(session: Session | null, principal:
   if (principal.role !== session!.user.role || principal.status !== UserStatus.APPROVED) return false;
   return principal.role === Role.ADMIN || principal.municipalityPresidentId === session!.user.municipalityPresidentId;
 }
+
+export function isSameOriginRequest(origin: string | null, requestUrl: string, headers: Pick<Headers, "get">): boolean {
+  if (!origin) return false;
+
+  try {
+    const request = new URL(requestUrl);
+    const forwardedHost = headers.get("x-forwarded-host")?.split(",")[0].trim();
+    const host = forwardedHost || headers.get("host") || request.host;
+    const forwardedProtocol = headers.get("x-forwarded-proto")?.split(",")[0].trim();
+    const protocol = forwardedProtocol || request.protocol.slice(0, -1);
+    if (protocol !== "http" && protocol !== "https") return false;
+
+    return new URL(origin).origin === new URL(`${protocol}://${host}`).origin;
+  } catch {
+    return false;
+  }
+}

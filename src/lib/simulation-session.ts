@@ -3,7 +3,7 @@ import type { Session } from "next-auth";
 import { prisma } from "@/lib/db";
 import { SIMULATION_MAX_AGE_SECONDS, canUseSimulation, isCurrentSimulationPrincipal, verifySimulationToken } from "./simulation-security";
 
-export { canUseSimulation, isCurrentSimulationPrincipal, makeSimulationToken, verifySimulationToken } from "./simulation-security";
+export { canUseSimulation, isCurrentSimulationPrincipal, isSameOriginRequest, makeSimulationToken, verifySimulationToken } from "./simulation-security";
 
 export const SIMULATION_COOKIE = "sktech.simulation";
 

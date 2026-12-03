@@ -1,11 +1,11 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
-import { isSimulationAuthorized, makeSimulationToken, SIMULATION_COOKIE, simulationCookieOptions } from "@/lib/simulation-session";
+import { isSameOriginRequest, isSimulationAuthorized, makeSimulationToken, SIMULATION_COOKIE, simulationCookieOptions } from "@/lib/simulation-session";
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
-  if (!origin || new URL(origin).origin !== new URL(request.url).origin) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  if (!isSameOriginRequest(origin, request.url, request.headers)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   let enabled: unknown;
   try { enabled = (await request.json() as { enabled?: unknown }).enabled; } catch { return NextResponse.json({ error: "Invalid request" }, { status: 400 }); }
   if (typeof enabled !== "boolean") return NextResponse.json({ error: "Invalid request" }, { status: 400 });
@@ -15,7 +15,9 @@ export async function POST(request: Request) {
     return response;
   }
   const session = await getServerSession(authOptions);
-  if (!(await isSimulationAuthorized(session))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!session?.user) return NextResponse.json({ error: "Sign in to use simulation mode." }, { status: 401 });
+  if (!session.authSessionId) return NextResponse.json({ error: "Sign out and sign back in to refresh your session." }, { status: 401 });
+  if (!(await isSimulationAuthorized(session))) return NextResponse.json({ error: "Simulation is restricted to approved administrators and assigned municipal staff." }, { status: 403 });
   response.cookies.set(SIMULATION_COOKIE, makeSimulationToken(session!.user.id, session!.authSessionId), simulationCookieOptions);
   return response;
 }
